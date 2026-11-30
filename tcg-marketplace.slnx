@@ -17,8 +17,15 @@
     <Project Path="src/services/Catalog/Catalog.Functions/Catalog.Functions.csproj" />
     <Project Path="src/services/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Store/">
+    <Project Path="src/services/Store/Store.Application/Store.Application.csproj" />
+    <Project Path="src/services/Store/Store.Domain/Store.Domain.csproj" />
+    <Project Path="src/services/Store/Store.Functions/Store.Functions.csproj" />
+    <Project Path="src/services/Store/Store.Infrastructure/Store.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
+    <Project Path="tests/Store.Tests/Store.Tests.csproj" />
   </Folder>
 </Solution>

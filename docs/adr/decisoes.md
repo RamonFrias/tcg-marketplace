@@ -13,7 +13,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
 | Objetivo do projeto | Começar como estudo, já preparado para o Azure | [0001](0001-microsservicos-com-azure-functions.md) |  |
-| Modelo de negócio | Marketplace com várias lojas e sub-pedido por loja | [0007](0007-servico-catalog.md) |  |
+| Modelo de negócio | Marketplace com várias lojas e sub-pedido por loja | [0007](0007-servico-catalog.md), [0009](0009-servico-store.md) |  |
 | Jogos no lançamento | Magic: The Gathering; Pokémon TCG; Yu-Gi-Oh!; One Piece; Lorcana |  |  |
 | Atributos de uma oferta (listing) | Condição (NM/LP/MP/HP/DMG); Idioma; Foil / holo; Edição / coleção; Preço; Quantidade |  |  |
 | Fonte dos dados dos cards | Seed fake + importação opcional |  |  |
@@ -71,7 +71,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
-| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço. |
+| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009). |
 | Ritmo / prazo esperado | 1 semana |  |  |
 
 ## G. Anotações livres

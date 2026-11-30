@@ -32,9 +32,16 @@ var catalog = builder.AddAzureFunctionsProject("catalog-functions", "../../servi
     .WaitFor(catalogDb)
     .WithHostStorage(storage);
 
+var storeDb = postgres.AddDatabase("storedb");
+var store = builder.AddAzureFunctionsProject("store-functions", "../../services/Store/Store.Functions/Store.Functions.csproj")
+    .WithReference(storeDb)
+    .WaitFor(storeDb)
+    .WithHostStorage(storage);
+
 builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints()
-    .WithReference(catalog);
+    .WithReference(catalog)
+    .WithReference(store);
 
 // Ainda sem consumidor nesta fase: entram com os próximos serviços (Inventory, Search).
 _ = (messaging, opensearch);
