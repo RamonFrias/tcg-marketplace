@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Contracts;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Store.Application.Abstractions;
@@ -12,6 +13,7 @@ public class RegisterShopHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IShopRepository _shops = Substitute.For<IShopRepository>();
+    private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly RegisterShopHandler _handler;
@@ -19,7 +21,7 @@ public class RegisterShopHandlerTests
     public RegisterShopHandlerTests()
     {
         _clock.GetUtcNow().Returns(Now);
-        _handler = new RegisterShopHandler(_shops, _unitOfWork, _clock);
+        _handler = new RegisterShopHandler(_shops, _publisher, _unitOfWork, _clock);
     }
 
     private static RegisterShopCommand Command(string name = "Toca do Dragão", string? slug = null) =>
@@ -37,6 +39,21 @@ public class RegisterShopHandlerTests
     }
 
     [Fact]
+    public async Task Handle_LojaNova_PublicaShopRegisteredNoOutboxComOsDadosDaLoja()
+    {
+        var result = await _handler.Handle(Command(), CancellationToken.None);
+
+        _publisher.Received(1).Publish(Arg.Is<BuildingBlocks.Contracts.Store.ShopRegistered>(e =>
+            e.EventId != Guid.Empty
+            && e.ShopId == result.Value
+            && e.Slug == "toca-do-dragao"
+            && e.Name == "Toca do Dragão"
+            && e.City == "Campinas"
+            && e.State == "SP"
+            && e.OccurredAt == Now));
+    }
+
+    [Fact]
     public async Task Handle_SlugJaUsado_RetornaConflitoSemSalvar()
     {
         _shops.SlugExistsAsync("toca-do-dragao", Arg.Any<CancellationToken>()).Returns(true);
@@ -45,6 +62,7 @@ public class RegisterShopHandlerTests
 
         Assert.Equal(ShopErrors.SlugAlreadyTaken, result.Error);
         _shops.DidNotReceive().Add(Arg.Any<Shop>());
+        _publisher.DidNotReceive().Publish(Arg.Any<IIntegrationEvent>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

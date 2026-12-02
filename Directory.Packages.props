@@ -32,6 +32,13 @@
     <PackageVersion Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
     <PackageVersion Include="Microsoft.Azure.Functions.Worker.Sdk" Version="2.1.0" />
     <PackageVersion Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" Version="2.1.1" />
+    <PackageVersion Include="Microsoft.Azure.Functions.Worker.Extensions.ServiceBus" Version="5.24.0" />
+    <PackageVersion Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" Version="4.3.1" />
+  </ItemGroup>
+
+  <!-- Outbox e consumidores (ADR 0004): cliente do Service Bus pela integração do Aspire. -->
+  <ItemGroup Label="Mensageria">
+    <PackageVersion Include="Aspire.Azure.Messaging.ServiceBus" Version="17.0.0" />
   </ItemGroup>
 
   <!-- EF Core 11 só suporta .NET 11; o projeto está no .NET 10 (LTS), então fica na linha 10. -->

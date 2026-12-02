@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Messaging;
 using Catalog.Domain.Cards;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -27,5 +28,6 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CatalogDbContext).Assembly);
+        modelBuilder.ApplyOutbox();
     }
 }

@@ -1,6 +1,8 @@
 using System.Text.Json;
+using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
 using Microsoft.EntityFrameworkCore;
+using Store.Application.IntegrationEvents;
 using Store.Domain.Shops;
 using Store.Infrastructure.Persistence;
 
@@ -19,7 +21,12 @@ public static class StoreSeed
         return JsonSerializer.Deserialize<List<SeedShop>>(stream, JsonOptions) ?? [];
     }
 
-    internal static async Task SeedAsync(StoreDbContext db, TimeProvider clock, CancellationToken cancellationToken)
+    /// <summary>Cada loja do seed também vai para o Outbox, para os outros serviços (Inventory) a conhecerem.</summary>
+    internal static async Task SeedAsync(
+        StoreDbContext db,
+        IIntegrationEventPublisher publisher,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         if (await db.Shops.AnyAsync(cancellationToken))
         {
@@ -34,6 +41,7 @@ public static class StoreSeed
             {
                 shop.Value.ClearDomainEvents();
                 db.Shops.Add(shop.Value);
+                publisher.Publish(ShopIntegrationEvents.Registered(shop.Value, now));
             }
         }
 

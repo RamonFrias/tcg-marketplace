@@ -15,7 +15,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Objetivo do projeto | Começar como estudo, já preparado para o Azure | [0001](0001-microsservicos-com-azure-functions.md) |  |
 | Modelo de negócio | Marketplace com várias lojas e sub-pedido por loja | [0007](0007-servico-catalog.md), [0009](0009-servico-store.md) |  |
 | Jogos no lançamento | Magic: The Gathering; Pokémon TCG; Yu-Gi-Oh!; One Piece; Lorcana |  |  |
-| Atributos de uma oferta (listing) | Condição (NM/LP/MP/HP/DMG); Idioma; Foil / holo; Edição / coleção; Preço; Quantidade |  |  |
+| Atributos de uma oferta (listing) | Condição (NM/LP/MP/HP/DMG); Idioma; Foil / holo; Edição / coleção; Preço; Quantidade | [0010](0010-servico-inventory-e-primeiros-eventos.md) | A coleção fica no card; a oferta tem edição opcional em texto. Preço só em BRL. |
 | Fonte dos dados dos cards | Seed fake + importação opcional |  |  |
 | Front-end | Só API (Swagger / Postman) |  |  |
 
@@ -47,7 +47,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
 | Saga do checkout | Orquestração com Durable Functions | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
-| Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
+| Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0010](0010-servico-inventory-e-primeiros-eventos.md) | Outbox, Inbox e concorrência otimista (xmin) implantados no Inventory (ADR 0010). |
 | Quando reservar o estoque | Só no checkout |  |  |
 | Tempo de expiração da reserva | 20 minutos |  |  |
 | Pagamento | Gateway simulado |  |  |
@@ -71,7 +71,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
-| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009). |
+| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009, Inventory no ADR 0010). |
 | Ritmo / prazo esperado | 1 semana |  |  |
 
 ## G. Anotações livres

@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Messaging;
 using Catalog.Application.Abstractions;
 using Catalog.Infrastructure.Persistence;
 using Catalog.Infrastructure.Seed;
@@ -23,6 +24,9 @@ public static class DependencyInjection
             configureDbContextOptions: options => options.UseSnakeCaseNamingConvention());
 
         builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<CatalogDbContext>());
+
+        // Outbox no banco do serviço + dispatcher que publica no Service Bus (ADR 0004).
+        builder.AddOutbox<CatalogDbContext>();
         builder.Services.AddScoped<ICardRepository, CardRepository>();
         builder.Services.AddScoped<ICardReadService, CardReadService>();
 
@@ -34,9 +38,10 @@ public static class DependencyInjection
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+        var publisher = scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher>();
         var clock = scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
 
         await db.Database.MigrateAsync(cancellationToken);
-        await CatalogSeed.SeedAsync(db, clock, cancellationToken);
+        await CatalogSeed.SeedAsync(db, publisher, clock, cancellationToken);
     }
 }
