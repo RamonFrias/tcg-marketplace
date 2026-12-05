@@ -1,7 +1,7 @@
 {
   "nome": "tcg-marketplace",
-  "faseAtual": "Fase 1 · Vitrine (Catalog, Store, Inventory, Search), sem login (ADR 0008)",
-  "proximaFase": "Fase 2 · Compra (Identity, Cart, Ordering, Payment, saga do checkout)",
+  "faseAtual": "Fase 2 · Compra (Identity pronto, ADR 0013; seguem Cart, Ordering, Payment, saga do checkout)",
+  "proximaFase": "MVP completo · Shipping e Notification",
   "decisoes": "docs/adr/decisoes.md",
   "servicos": [
     "Catalog",

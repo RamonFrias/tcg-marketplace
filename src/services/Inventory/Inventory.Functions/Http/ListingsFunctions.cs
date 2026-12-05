@@ -1,6 +1,8 @@
 using System.Globalization;
 using BuildingBlocks.Application;
 using BuildingBlocks.Functions;
+using BuildingBlocks.Functions.Security;
+using BuildingBlocks.Security;
 using BuildingBlocks.SharedKernel;
 using FluentValidation;
 using Inventory.Application.UseCases.Listings;
@@ -31,6 +33,12 @@ public sealed class ListingsFunctions(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "inventory/listings")] HttpRequest request,
         CancellationToken cancellationToken)
     {
+        var (user, denied) = HttpAuth.Authorize(request, AppRoles.Seller);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var (command, invalidBody) = await request.ReadJsonAsync<CreateListingCommand>(cancellationToken);
         if (invalidBody is not null)
         {
@@ -43,7 +51,7 @@ public sealed class ListingsFunctions(
             return HttpResults.Validation(validation);
         }
 
-        var result = await createListing.Handle(command!, cancellationToken);
+        var result = await createListing.Handle(command! with { Actor = user!.ToActor() }, cancellationToken);
         return result.IsSuccess
             ? new CreatedResult($"/api/inventory/listings/{result.Value}", new { id = result.Value })
             : HttpResults.Problem(result.Error);
@@ -100,13 +108,19 @@ public sealed class ListingsFunctions(
         Guid id,
         CancellationToken cancellationToken)
     {
+        var (user, denied) = HttpAuth.Authorize(request, AppRoles.Seller);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var (body, invalidBody) = await request.ReadJsonAsync<PriceBody>(cancellationToken);
         if (invalidBody is not null)
         {
             return invalidBody;
         }
 
-        var command = new ChangeListingPriceCommand(id, body!.Price);
+        var command = new ChangeListingPriceCommand(id, body!.Price, user!.ToActor());
         var validation = await priceValidator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
         {
@@ -123,13 +137,19 @@ public sealed class ListingsFunctions(
         Guid id,
         CancellationToken cancellationToken)
     {
+        var (user, denied) = HttpAuth.Authorize(request, AppRoles.Seller);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var (body, invalidBody) = await request.ReadJsonAsync<StockBody>(cancellationToken);
         if (invalidBody is not null)
         {
             return invalidBody;
         }
 
-        var command = new ChangeListingStockCommand(id, body!.Quantity);
+        var command = new ChangeListingStockCommand(id, body!.Quantity, user!.ToActor());
         var validation = await stockValidator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
         {

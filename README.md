@@ -22,16 +22,19 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 ## Fase atual
 
-**Fase 1 · Vitrine** (Catalog, Store, Inventory, Search), um PR por serviço. Prontos: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010) e **Search** (busca de cards no OpenSearch, ADR 0011).
+**Fase 1 · Vitrine** completa: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010), **Search** (busca de cards no OpenSearch, ADR 0011) e a **importação de cards** da Scryfall e da pokemontcg.io (ADR 0012).
+
+**Fase 2 · Compra** em andamento, um PR por serviço. Pronto: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013).
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|
-| Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `GET /api/catalog/health` |
+| Identity | `POST /api/identity/users` (papel `customer` ou `seller`) · `POST /api/identity/tokens` (login) · `GET /api/identity/me` · `GET /api/identity/health` |
+| Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `POST /api/catalog/admin/imports/{game}/{set}` (Magic pela Scryfall, Pokemon pela pokemontcg.io; 202) · `GET /api/catalog/admin/imports/{id}` · `GET /api/catalog/health` |
 | Store | `POST /api/store/shops` · `GET /api/store/shops/{id}` · `GET /api/store/shops/by-slug/{slug}` · `GET /api/store/shops?state=&city=&name=&page=&pageSize=` · `GET /api/store/health` |
 | Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health` |
 | Search | `GET /api/search/cards?q=&game=&set=&rarity=&condition=&language=&foil=&inStock=&minPrice=&maxPrice=&sort=&page=&pageSize=` (`sort`: relevance, price, -price, name) · `GET /api/search/health` |
 
-Na Fase 1 as rotas são abertas, sem login ([ADR 0008](docs/adr/0008-fase-1-sem-autenticacao.md)).
+Leitura é aberta. Escrita exige `Authorization: Bearer <accessToken>` ([ADR 0013](docs/adr/0013-identity-jwt-e-papeis.md)): cadastro de card e importação só admin; loja, lojista; oferta, só o lojista dono da loja (ou admin).
 
 ## Como rodar
 
@@ -42,6 +45,18 @@ dotnet run --project src/AppHost/TcgMarketplace.AppHost
 ```
 
 O terminal mostra o link do dashboard do Aspire. O gateway responde em `/health` (Development).
+
+Máquina com pouca memória? Suba só os serviços de que precisa (sem a opção, sobe tudo):
+
+```powershell
+dotnet run --project src/AppHost/TcgMarketplace.AppHost -- --AppHost:Services=identity,catalog,store,inventory
+```
+
+**Login como admin:** a senha de `admin@tcg.local` é gerada na primeira subida e aparece no dashboard do Aspire, em **Parameters** (`identity-admin-password`). A chave do JWT (`jwt-signing-key`) também é gerada; as duas ficam no armazenamento de segredos do Aspire na sua máquina, fora do repositório.
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:5100/api/identity/tokens -ContentType application/json -Body '{"email":"admin@tcg.local","password":"<senha>"}'
+```
 
 Só os testes, sem Docker:
 

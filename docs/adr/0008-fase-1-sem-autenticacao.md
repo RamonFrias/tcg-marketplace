@@ -1,6 +1,6 @@
 # 0008. Fase 1 sem autenticação
 
-- **Status:** Aceito
+- **Status:** Substituído pelo [0013](0013-identity-jwt-e-papeis.md) na Fase 2
 - **Data:** 2026-11-26
 - **Serviços afetados:** Catalog, Store, Inventory, Search
 
@@ -24,4 +24,4 @@ Na Fase 1 lojistas cadastram lojas e ofertas, e um admin cadastra cards. O servi
 
 - **Mais fácil:** Fase 1 menor e testável de ponta a ponta sem login.
 - **Mais difícil:** na Fase 2 é preciso voltar às rotas de escrita para proteger cada uma.
-- **A fazer:** na Fase 2, listar todas as rotas abertas e cobrir cada uma com autorização e teste.
+- **A fazer:** na Fase 2, listar todas as rotas abertas e cobrir cada uma com autorização e teste. **Feito no [0013](0013-identity-jwt-e-papeis.md)**: rotas de escrita do Catalog, Store e Inventory exigem papel (e dono, no Inventory); as de leitura continuam abertas.

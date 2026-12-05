@@ -60,7 +60,7 @@ internal sealed class ShopReadService(StoreDbContext db) : IShopReadService
     }
 
     private static ShopResponse ToResponse(Shop shop) =>
-        new(shop.Id.Value, shop.Name, shop.Slug.Value, shop.City, shop.State, shop.Description, shop.RegisteredAt);
+        new(shop.Id.Value, shop.Name, shop.Slug.Value, shop.City, shop.State, shop.Description, shop.RegisteredAt, shop.OwnerId);
 
     // O texto do usuário não pode virar curinga do LIKE (% e _), e a barra é o escape padrão do Postgres.
     private static string EscapeLike(string value) =>

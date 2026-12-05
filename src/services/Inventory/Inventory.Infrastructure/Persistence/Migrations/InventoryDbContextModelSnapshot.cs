@@ -248,6 +248,10 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("name");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(60)

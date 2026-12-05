@@ -26,6 +26,9 @@ internal sealed class ShopConfiguration : IEntityTypeConfiguration<Shop>
         builder.Property(shop => shop.State).HasMaxLength(2).IsFixedLength();
         builder.Property(shop => shop.Description).HasMaxLength(Shop.MaxDescriptionLength);
 
+        // "Minhas lojas" do lojista.
+        builder.HasIndex(shop => shop.OwnerId);
+
         // Uma loja por endereço (slug): a checagem no handler evita o caso comum; o índice garante a regra.
         builder.HasIndex(shop => shop.Slug).IsUnique();
         builder.HasIndex(shop => new { shop.State, shop.City });

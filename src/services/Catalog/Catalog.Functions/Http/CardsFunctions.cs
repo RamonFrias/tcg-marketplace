@@ -1,6 +1,8 @@
 using System.Globalization;
 using BuildingBlocks.Application;
 using BuildingBlocks.Functions;
+using BuildingBlocks.Functions.Security;
+using BuildingBlocks.Security;
 using Catalog.Application.UseCases.Cards;
 using Catalog.Application.UseCases.Cards.GetCard;
 using Catalog.Application.UseCases.Cards.ListCards;
@@ -25,6 +27,12 @@ public sealed class CardsFunctions(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "catalog/cards")] HttpRequest request,
         CancellationToken cancellationToken)
     {
+        var (_, denied) = HttpAuth.Authorize(request, AppRoles.Admin);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var (command, invalidBody) = await request.ReadJsonAsync<RegisterCardCommand>(cancellationToken);
         if (invalidBody is not null)
         {

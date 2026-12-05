@@ -24,6 +24,7 @@ Se o Docker faltar ou não estiver rodando, **pare** e diga ao usuário o que in
 ## 2. Subir
 
 - **Comando:** `dotnet run --project src/AppHost/TcgMarketplace.AppHost`. Se o Aspire CLI estiver instalado, `aspire run` também serve.
+- **Só parte dos serviços** (máquina com pouca RAM): `dotnet run --project src/AppHost/TcgMarketplace.AppHost -- --AppHost:Services=identity,catalog,store,inventory`. Sem a opção sobe tudo. O Search fora também deixa o OpenSearch fora.
 - **Em background:** rode em segundo plano para não travar a sessão e espere a linha com a URL do dashboard (`Login to the dashboard at https://localhost:.../login?t=...`).
 - **O que mostrar ao usuário:**
   - a URL do dashboard (tem token, então só local);
@@ -38,6 +39,7 @@ Se o Docker faltar ou não estiver rodando, **pare** e diga ao usuário o que in
 | Recurso em `Waiting` para sempre | Depende de outro que não ficou saudável | Veja no dashboard qual dependência falhou |
 | Service Bus Emulator cai ou reinicia | Pouca memória, ou o SQL Server interno não subiu | Logs do container no dashboard; feche outros containers |
 | OpenSearch sai com código 137 | Sem memória | Limite o heap (`OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m`) no AppHost |
+| Function Apps "Running → Finished", `docker ps` leva dezenas de segundos, health 000 | RAM do Windows esgotada (as VMs do WSL seguram memória) | Pare o AppHost, `docker stop` no OpenSearch se não precisar, e suba só os serviços necessários com `AppHost:Services` |
 | OpenSearch reclama de `vm.max_map_count` | Configuração do WSL2 | Oriente o usuário a ajustar no WSL (`sysctl -w vm.max_map_count=262144`) |
 | Function não inicia: `func` não encontrado | Core Tools fora do PATH | Instalar ou ajustar o PATH (o usuário faz) |
 | Porta em uso | Outra instância rodando | Liste os processos `dotnet` / `func` e pergunte antes de encerrar |

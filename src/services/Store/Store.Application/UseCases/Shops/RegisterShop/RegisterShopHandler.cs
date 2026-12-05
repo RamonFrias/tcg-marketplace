@@ -22,7 +22,8 @@ public sealed class RegisterShopHandler(
             command.City,
             command.State,
             command.Description,
-            now);
+            now,
+            command.OwnerId);
         if (created.IsFailure)
         {
             return created.Error;

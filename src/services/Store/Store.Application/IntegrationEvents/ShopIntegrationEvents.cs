@@ -17,6 +17,7 @@ public static class ShopIntegrationEvents
             shop.Slug.Value,
             shop.Name,
             shop.City,
-            shop.State);
+            shop.State,
+            shop.OwnerId);
     }
 }
