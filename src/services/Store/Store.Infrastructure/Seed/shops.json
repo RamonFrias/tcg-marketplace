@@ -1,0 +1,10 @@
+[
+  { "name": "Toca do Dragão", "slug": null, "city": "Campinas", "state": "SP", "description": "Cards avulsos de Magic e Pokémon, boosters e acessórios." },
+  { "name": "Cartas & Cia.", "slug": null, "city": "São Paulo", "state": "SP", "description": "Especialista em Yu-Gi-Oh! e One Piece, com torneios semanais." },
+  { "name": "Pokéloja Carioca", "slug": null, "city": "Rio de Janeiro", "state": "RJ", "description": "Pokémon TCG de todas as coleções, do Base Set ao atual." },
+  { "name": "Grimório Sul", "slug": null, "city": "Porto Alegre", "state": "RS", "description": "Magic para Commander e Modern, cards raros e foils." },
+  { "name": "Ilha dos Piratas", "slug": "ilha-dos-piratas-tcg", "city": "Recife", "state": "PE", "description": "One Piece e Lorcana, produtos lacrados e avulsos." },
+  { "name": "Duelo Central", "slug": null, "city": "Belo Horizonte", "state": "MG", "description": null },
+  { "name": "Tinta Mágica", "slug": null, "city": "Curitiba", "state": "PR", "description": "Disney Lorcana em português e inglês." },
+  { "name": "Planalto Games", "slug": null, "city": "Brasília", "state": "DF", "description": "Todos os jogos, com espaço para jogar no local." }
+]

@@ -22,11 +22,13 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 ## Fase atual
 
-**Fase 1 · Vitrine** (Catalog, Store, Inventory, Search), um PR por serviço. Pronto: **Catalog**.
+**Fase 1 · Vitrine** (Catalog, Store, Inventory, Search), um PR por serviço. Prontos: **Catalog**, **Store** e **Inventory**, com os primeiros eventos entre serviços (Outbox e Inbox, ADR 0010).
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|
 | Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `GET /api/catalog/health` |
+| Store | `POST /api/store/shops` · `GET /api/store/shops/{id}` · `GET /api/store/shops/by-slug/{slug}` · `GET /api/store/shops?state=&city=&name=&page=&pageSize=` · `GET /api/store/health` |
+| Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health` |
 
 Na Fase 1 as rotas são abertas, sem login ([ADR 0008](docs/adr/0008-fase-1-sem-autenticacao.md)).
 

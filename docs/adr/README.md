@@ -15,3 +15,5 @@ As decisões de produto e de stack (as 37 do brainstorm) estão em [decisoes.md]
 | [0006](0006-fluxo-git-e-ci.md) | Fluxo trunk-based com PR revisado e CI no GitHub Actions | Aceito | 2026-11-26 |
 | [0007](0007-servico-catalog.md) | Serviço Catalog: o card canônico | Aceito | 2026-11-26 |
 | [0008](0008-fase-1-sem-autenticacao.md) | Fase 1 sem autenticação | Aceito | 2026-11-26 |
+| [0009](0009-servico-store.md) | Serviço Store: as lojas do marketplace | Aceito | 2026-11-30 |
+| [0010](0010-servico-inventory-e-primeiros-eventos.md) | Serviço Inventory e os primeiros eventos entre serviços | Aceito | 2026-12-02 |
