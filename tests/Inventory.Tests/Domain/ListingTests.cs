@@ -212,6 +212,63 @@ public class ListingTests
         Assert.Equal(Now, listing.UpdatedAt);
     }
 
+    [Fact]
+    public void Create_OfertaNova_NasceNaRevisaoUm()
+    {
+        Assert.Equal(1, Create().Value.Revision);
+    }
+
+    [Fact]
+    public void ChangePrice_PrecoNovo_AvancaARevisao()
+    {
+        var listing = CreateWithoutEvents();
+
+        listing.ChangePrice(Money.Brl(20m), Now.AddHours(1));
+        listing.ChangePrice(Money.Brl(21m), Now.AddHours(2));
+
+        Assert.Equal(3, listing.Revision);
+    }
+
+    [Fact]
+    public void ChangePrice_MesmoPreco_MantemARevisao()
+    {
+        var listing = CreateWithoutEvents();
+
+        listing.ChangePrice(listing.Price, Now.AddHours(1));
+
+        Assert.Equal(1, listing.Revision);
+    }
+
+    [Fact]
+    public void ChangePrice_PrecoInvalido_MantemARevisao()
+    {
+        var listing = CreateWithoutEvents();
+
+        listing.ChangePrice(Money.Brl(0m), Now.AddHours(1));
+
+        Assert.Equal(1, listing.Revision);
+    }
+
+    [Fact]
+    public void ChangeQuantity_QuantidadeNova_AvancaARevisao()
+    {
+        var listing = CreateWithoutEvents();
+
+        listing.ChangeQuantity(0, Now.AddHours(1));
+
+        Assert.Equal(2, listing.Revision);
+    }
+
+    [Fact]
+    public void ChangeQuantity_MesmaQuantidade_MantemARevisao()
+    {
+        var listing = CreateWithoutEvents();
+
+        listing.ChangeQuantity(listing.Quantity, Now.AddHours(1));
+
+        Assert.Equal(1, listing.Revision);
+    }
+
     private static Listing CreateWithoutEvents()
     {
         var listing = Create().Value;

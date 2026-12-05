@@ -11,10 +11,13 @@ var postgres = builder.AddPostgres("postgres")
 var messaging = builder.AddAzureServiceBus("messaging")
     .RunAsEmulator(emulator => emulator.WithLifetime(ContainerLifetime.Persistent));
 
-messaging.AddServiceBusTopic("card-registered")
-    .AddServiceBusSubscription("card-registered-inventory", "inventory");
+var cardRegistered = messaging.AddServiceBusTopic("card-registered");
+cardRegistered.AddServiceBusSubscription("card-registered-inventory", "inventory");
+cardRegistered.AddServiceBusSubscription("card-registered-search", "search");
 messaging.AddServiceBusTopic("shop-registered")
     .AddServiceBusSubscription("shop-registered-inventory", "inventory");
+messaging.AddServiceBusTopic("listing-updated")
+    .AddServiceBusSubscription("listing-updated-search", "search");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
@@ -33,7 +36,8 @@ var opensearch = builder.AddContainer("opensearch", "opensearchproject/opensearc
     .WithLifetime(ContainerLifetime.Persistent);
 
 // Serviços: caminhos relativos à pasta do AppHost (Aspire 17).
-// Catalog e Store publicam pelo Outbox; o Inventory consome os eventos deles (ADR 0010).
+// Catalog e Store publicam pelo Outbox; o Inventory consome os eventos deles (ADR 0010) e publica os das ofertas;
+// o Search consome os do Catalog e do Inventory e mantém o índice no OpenSearch (ADR 0011).
 var catalogDb = postgres.AddDatabase("catalogdb");
 var catalog = builder.AddAzureFunctionsProject("catalog-functions", "../../services/Catalog/Catalog.Functions/Catalog.Functions.csproj")
     .WithReference(catalogDb)
@@ -58,13 +62,21 @@ var inventory = builder.AddAzureFunctionsProject("inventory-functions", "../../s
     .WaitFor(messaging)
     .WithHostStorage(storage);
 
+var searchDb = postgres.AddDatabase("searchdb");
+var search = builder.AddAzureFunctionsProject("search-functions", "../../services/Search/Search.Functions/Search.Functions.csproj")
+    .WithReference(searchDb)
+    .WaitFor(searchDb)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WithReference(opensearch.GetEndpoint("http"))
+    .WaitFor(opensearch)
+    .WithHostStorage(storage);
+
 builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints()
     .WithReference(catalog)
     .WithReference(store)
-    .WithReference(inventory);
-
-// Ainda sem consumidor nesta fase: entra com o Search.
-_ = opensearch;
+    .WithReference(inventory)
+    .WithReference(search);
 
 await builder.Build().RunAsync();

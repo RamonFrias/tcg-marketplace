@@ -25,7 +25,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw new ConcurrencyConflictException("O registro mudou entre a leitura e a gravação (xmin).", ex);
+            throw new ConcurrencyConflictException("O registro mudou entre a leitura e a gravação.", ex);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
@@ -38,5 +38,6 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
         modelBuilder.ApplyInbox();
+        modelBuilder.ApplyOutbox();
     }
 }

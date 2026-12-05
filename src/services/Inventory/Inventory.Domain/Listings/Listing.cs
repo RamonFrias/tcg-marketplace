@@ -36,6 +36,7 @@ public sealed class Listing : AggregateRoot<ListingId>
         Quantity = quantity;
         CreatedAt = now;
         UpdatedAt = now;
+        Revision = 1;
     }
 
     // Usado pelo EF Core: o preço é um tipo complexo e não entra pelo construtor.
@@ -68,6 +69,12 @@ public sealed class Listing : AggregateRoot<ListingId>
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>
+    /// Cresce a cada alteração (nasce em 1). Serve de token de concorrência otimista e vai no evento ListingUpdated,
+    /// para o consumidor saber qual estado é o mais novo.
+    /// </summary>
+    public int Revision { get; private set; }
 
     public static Result<Listing> Create(
         Guid shopId,
@@ -150,7 +157,7 @@ public sealed class Listing : AggregateRoot<ListingId>
 
         var old = Price;
         Price = price;
-        UpdatedAt = now;
+        Touch(now);
         RaiseDomainEvent(new ListingPriceChanged(Id, old, price, now));
         return Result.Success();
     }
@@ -169,9 +176,15 @@ public sealed class Listing : AggregateRoot<ListingId>
 
         var old = Quantity;
         Quantity = quantity;
-        UpdatedAt = now;
+        Touch(now);
         RaiseDomainEvent(new ListingStockChanged(Id, old, quantity, now));
         return Result.Success();
+    }
+
+    private void Touch(DateTimeOffset now)
+    {
+        UpdatedAt = now;
+        Revision++;
     }
 
     private static Error? ValidatePrice(Money price)

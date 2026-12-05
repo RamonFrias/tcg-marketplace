@@ -2,6 +2,7 @@ using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
 using FluentValidation;
 using Inventory.Application.Abstractions;
+using Inventory.Application.IntegrationEvents;
 using Inventory.Domain.Listings;
 
 namespace Inventory.Application.UseCases.Listings.ChangeListing;
@@ -32,7 +33,11 @@ public sealed class ChangeListingStockValidator : AbstractValidator<ChangeListin
     }
 }
 
-public sealed class ChangeListingPriceHandler(IListingRepository listings, IUnitOfWork unitOfWork, TimeProvider clock)
+public sealed class ChangeListingPriceHandler(
+    IListingRepository listings,
+    IIntegrationEventPublisher publisher,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
     : ICommandHandler<ChangeListingPriceCommand>
 {
     public async Task<Result> Handle(ChangeListingPriceCommand command, CancellationToken cancellationToken)
@@ -44,58 +49,72 @@ public sealed class ChangeListingPriceHandler(IListingRepository listings, IUnit
         }
 
         return await ListingChange.ApplyAsync(
-            listings,
-            unitOfWork,
+            new(listings, publisher, unitOfWork, clock),
             command.ListingId,
-            listing => listing.ChangePrice(price.Value, clock.GetUtcNow()),
+            (listing, now) => listing.ChangePrice(price.Value, now),
             cancellationToken);
     }
 }
 
-public sealed class ChangeListingStockHandler(IListingRepository listings, IUnitOfWork unitOfWork, TimeProvider clock)
+public sealed class ChangeListingStockHandler(
+    IListingRepository listings,
+    IIntegrationEventPublisher publisher,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
     : ICommandHandler<ChangeListingStockCommand>
 {
     public Task<Result> Handle(ChangeListingStockCommand command, CancellationToken cancellationToken) =>
         ListingChange.ApplyAsync(
-            listings,
-            unitOfWork,
+            new(listings, publisher, unitOfWork, clock),
             command.ListingId,
-            listing => listing.ChangeQuantity(command.Quantity, clock.GetUtcNow()),
+            (listing, now) => listing.ChangeQuantity(command.Quantity, now),
             cancellationToken);
 }
 
-/// <summary>Passos comuns de uma alteração: carregar, aplicar a regra do domínio e salvar com concorrência otimista.</summary>
+/// <summary>
+/// Passos comuns de uma alteração: carregar, aplicar a regra do domínio, publicar o estado novo e salvar com
+/// concorrência otimista. Se a regra não mudou nada (mesmo valor), não salva nem publica.
+/// </summary>
 internal static class ListingChange
 {
     public static async Task<Result> ApplyAsync(
-        IListingRepository listings,
-        IUnitOfWork unitOfWork,
+        ListingChangeServices services,
         Guid listingId,
-        Func<Listing, Result> change,
+        Func<Listing, DateTimeOffset, Result> change,
         CancellationToken cancellationToken)
     {
-        var listing = await listings.GetByIdAsync(new ListingId(listingId), cancellationToken);
+        var listing = await services.Listings.GetByIdAsync(new ListingId(listingId), cancellationToken);
         if (listing is null)
         {
             return Result.Failure(ListingErrors.NotFound);
         }
 
-        var changed = change(listing);
-        if (changed.IsFailure)
+        var revision = listing.Revision;
+        var now = services.Clock.GetUtcNow();
+        var changed = change(listing, now);
+        if (changed.IsFailure || listing.Revision == revision)
         {
             return changed;
         }
 
+        services.Publisher.Publish(ListingIntegrationEvents.Updated(listing, now));
         try
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await services.UnitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException)
         {
-            // Outra alteração gravou a oferta depois da leitura (xmin mudou): quem chamou lê de novo e repete.
+            // Outra alteração gravou a oferta depois da leitura (a revisão mudou): quem chamou lê de novo e repete.
+            // O evento publicado acima estava no mesmo SaveChanges e não foi gravado.
             return Result.Failure(ListingErrors.ConcurrencyConflict);
         }
 
         return Result.Success();
     }
 }
+
+internal sealed record ListingChangeServices(
+    IListingRepository Listings,
+    IIntegrationEventPublisher Publisher,
+    IUnitOfWork UnitOfWork,
+    TimeProvider Clock);

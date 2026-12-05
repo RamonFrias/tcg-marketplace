@@ -26,9 +26,9 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
             price.Property(money => money.Currency).HasColumnName("price_currency").HasMaxLength(3).IsFixedLength();
         });
 
-        // Concorrência otimista (ADR 0003): o Postgres muda a coluna de sistema xmin a cada UPDATE; se ela mudou
-        // desde a leitura, o UPDATE não acha a linha e o EF lança DbUpdateConcurrencyException.
-        builder.Property<uint>("Version").IsRowVersion();
+        // Concorrência otimista (ADR 0011): o UPDATE leva WHERE revision = <a lida>; se outra alteração avançou a
+        // revisão desde a leitura, o UPDATE não acha a linha e o EF lança DbUpdateConcurrencyException.
+        builder.Property(listing => listing.Revision).IsConcurrencyToken();
 
         // Uma oferta por variante na loja: a mesma combinação vira ajuste de estoque, não oferta nova.
         // NULLS NOT DISTINCT: duas ofertas sem edição também colidem.

@@ -30,6 +30,9 @@ public static class DependencyInjection
         // Consumidores idempotentes dos eventos do Catalog e do Store (ADR 0004).
         builder.Services.AddInbox<InventoryDbContext>();
 
+        // Outbox do ListingUpdated, lido pelo Search (ADR 0011).
+        builder.AddOutbox<InventoryDbContext>();
+
         return builder;
     }
 

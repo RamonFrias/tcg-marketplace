@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Contracts.Inventory;
 using BuildingBlocks.SharedKernel;
 using Inventory.Application.Abstractions;
 using Inventory.Application.UseCases.Listings.ChangeListing;
@@ -14,6 +15,7 @@ public class ChangeListingHandlersTests
     private static readonly DateTimeOffset Later = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
     private readonly IListingRepository _listings = Substitute.For<IListingRepository>();
+    private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly Listing _listing = ListingTests.Create().Value;
@@ -24,9 +26,9 @@ public class ChangeListingHandlersTests
         _listings.GetByIdAsync(_listing.Id, Arg.Any<CancellationToken>()).Returns(_listing);
     }
 
-    private ChangeListingPriceHandler PriceHandler => new(_listings, _unitOfWork, _clock);
+    private ChangeListingPriceHandler PriceHandler => new(_listings, _publisher, _unitOfWork, _clock);
 
-    private ChangeListingStockHandler StockHandler => new(_listings, _unitOfWork, _clock);
+    private ChangeListingStockHandler StockHandler => new(_listings, _publisher, _unitOfWork, _clock);
 
     [Fact]
     public async Task ChangePrice_OfertaExistente_AtualizaESalva()
@@ -104,5 +106,48 @@ public class ChangeListingHandlersTests
         var result = await StockHandler.Handle(new ChangeListingStockCommand(_listing.Id.Value, 7), CancellationToken.None);
 
         Assert.Equal(ListingErrors.ConcurrencyConflict, result.Error);
+    }
+
+    [Fact]
+    public async Task ChangePrice_PrecoNovo_PublicaListingUpdatedComARevisaoNova()
+    {
+        await PriceHandler.Handle(new ChangeListingPriceCommand(_listing.Id.Value, 20m), CancellationToken.None);
+
+        _publisher.Received(1).Publish(Arg.Is<ListingUpdated>(e =>
+            e.ListingId == _listing.Id.Value && e.Price == 20m && e.Revision == 2 && e.OccurredAt == Later));
+    }
+
+    [Fact]
+    public async Task ChangePrice_MesmoPreco_NaoPublicaNemSalva()
+    {
+        await PriceHandler.Handle(new ChangeListingPriceCommand(_listing.Id.Value, _listing.Price.Amount), CancellationToken.None);
+
+        _publisher.DidNotReceive().Publish(Arg.Any<ListingUpdated>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ChangePrice_PrecoInvalido_NaoPublica()
+    {
+        await PriceHandler.Handle(new ChangeListingPriceCommand(_listing.Id.Value, 0m), CancellationToken.None);
+
+        _publisher.DidNotReceive().Publish(Arg.Any<ListingUpdated>());
+    }
+
+    [Fact]
+    public async Task ChangeStock_QuantidadeNova_PublicaListingUpdatedComOEstoque()
+    {
+        await StockHandler.Handle(new ChangeListingStockCommand(_listing.Id.Value, 0), CancellationToken.None);
+
+        _publisher.Received(1).Publish(Arg.Is<ListingUpdated>(e => e.Quantity == 0 && e.Revision == 2));
+    }
+
+    [Fact]
+    public async Task ChangeStock_MesmaQuantidade_NaoPublicaNemSalva()
+    {
+        await StockHandler.Handle(new ChangeListingStockCommand(_listing.Id.Value, _listing.Quantity), CancellationToken.None);
+
+        _publisher.DidNotReceive().Publish(Arg.Any<ListingUpdated>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

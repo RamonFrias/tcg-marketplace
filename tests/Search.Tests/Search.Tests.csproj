@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\services\Search\Search.Domain\Search.Domain.csproj" />
+    <ProjectReference Include="..\..\src\services\Search\Search.Application\Search.Application.csproj" />
+    <ProjectReference Include="..\..\src\services\Search\Search.Infrastructure\Search.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

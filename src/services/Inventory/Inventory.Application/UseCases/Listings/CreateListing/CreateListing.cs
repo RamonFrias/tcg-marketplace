@@ -1,5 +1,6 @@
 using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
+using Inventory.Application.IntegrationEvents;
 using FluentValidation;
 using Inventory.Application.Abstractions;
 using Inventory.Domain.Listings;
@@ -44,6 +45,7 @@ public sealed class CreateListingValidator : AbstractValidator<CreateListingComm
 public sealed class CreateListingHandler(
     IListingRepository listings,
     IReferenceRepository references,
+    IIntegrationEventPublisher publisher,
     IUnitOfWork unitOfWork,
     TimeProvider clock) : ICommandHandler<CreateListingCommand, Guid>
 {
@@ -60,6 +62,7 @@ public sealed class CreateListingHandler(
             return price.Error;
         }
 
+        var now = clock.GetUtcNow();
         var created = Listing.Create(
             command.ShopId,
             command.CardId,
@@ -69,7 +72,7 @@ public sealed class CreateListingHandler(
             command.Edition,
             price.Value,
             command.Quantity,
-            clock.GetUtcNow());
+            now);
         if (created.IsFailure)
         {
             return created.Error;
@@ -93,6 +96,7 @@ public sealed class CreateListingHandler(
         }
 
         listings.Add(listing);
+        publisher.Publish(ListingIntegrationEvents.Updated(listing, now));
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
