@@ -1,6 +1,7 @@
 using BuildingBlocks.Application;
 using BuildingBlocks.Messaging;
 using Catalog.Domain.Cards;
+using Catalog.Domain.Imports;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -11,6 +12,8 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     public const string Schema = "catalog";
 
     public DbSet<Card> Cards => Set<Card>();
+
+    public DbSet<CardImport> CardImports => Set<CardImport>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

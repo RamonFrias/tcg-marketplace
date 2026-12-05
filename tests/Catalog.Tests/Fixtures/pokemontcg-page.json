@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "id": "base1-4",
+      "name": "Charizard",
+      "number": "4",
+      "rarity": "Rare Holo",
+      "set": { "id": "base1", "name": "Base" },
+      "images": { "small": "https://images.pokemontcg.io/base1/4.png", "large": "https://images.pokemontcg.io/base1/4_hires.png" }
+    },
+    {
+      "id": "basep-1",
+      "name": "Pikachu",
+      "number": "1",
+      "set": { "id": "base1", "name": "Base" },
+      "images": {}
+    }
+  ],
+  "page": 1,
+  "pageSize": 2,
+  "count": 2,
+  "totalCount": 5
+}

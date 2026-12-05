@@ -18,3 +18,4 @@ As decisões de produto e de stack (as 37 do brainstorm) estão em [decisoes.md]
 | [0009](0009-servico-store.md) | Serviço Store: as lojas do marketplace | Aceito | 2026-11-30 |
 | [0010](0010-servico-inventory-e-primeiros-eventos.md) | Serviço Inventory e os primeiros eventos entre serviços | Aceito | 2026-12-02 |
 | [0011](0011-servico-search-com-opensearch.md) | Serviço Search com OpenSearch | Aceito | 2026-12-05 |
+| [0012](0012-importacao-de-cards.md) | Importação de cards de fontes externas | Aceito | 2026-12-05 |

@@ -1,0 +1,43 @@
+{
+  "object": "list",
+  "total_cards": 3,
+  "has_more": true,
+  "next_page": "https://api.scryfall.com/cards/search?format=json&order=set&page=2&q=set%3Admu&unique=prints",
+  "data": [
+    {
+      "object": "card",
+      "id": "0e6c1d2b-0000-4000-8000-000000000001",
+      "name": "Sheoldred, the Apocalypse",
+      "set": "dmu",
+      "set_name": "Dominaria United",
+      "collector_number": "107",
+      "rarity": "mythic",
+      "image_uris": {
+        "small": "https://cards.scryfall.io/small/front/0/e/0e6c.jpg",
+        "normal": "https://cards.scryfall.io/normal/front/0/e/0e6c.jpg"
+      }
+    },
+    {
+      "object": "card",
+      "id": "0e6c1d2b-0000-4000-8000-000000000002",
+      "name": "Delver of Secrets // Insectile Aberration",
+      "set": "dmu",
+      "set_name": "Dominaria United",
+      "collector_number": "51",
+      "rarity": "common",
+      "card_faces": [
+        { "name": "Delver of Secrets", "image_uris": { "normal": "https://cards.scryfall.io/normal/front/d/e/delver.jpg" } },
+        { "name": "Insectile Aberration", "image_uris": { "normal": "https://cards.scryfall.io/normal/back/d/e/delver.jpg" } }
+      ]
+    },
+    {
+      "object": "card",
+      "id": "0e6c1d2b-0000-4000-8000-000000000003",
+      "name": "Sem Imagem",
+      "set": "dmu",
+      "set_name": "Dominaria United",
+      "collector_number": "300★",
+      "rarity": "special"
+    }
+  ]
+}

@@ -11,5 +11,14 @@ internal sealed class CardRepository(CatalogDbContext db) : ICardRepository
             card => card.Game == game && card.SetCode == setCode && card.CollectorNumber == collectorNumber,
             cancellationToken);
 
+    public async Task<IReadOnlySet<string>> GetCollectorNumbersAsync(Game game, string setCode, CancellationToken cancellationToken)
+    {
+        var numbers = await db.Cards
+            .Where(card => card.Game == game && card.SetCode == setCode)
+            .Select(card => card.CollectorNumber)
+            .ToListAsync(cancellationToken);
+        return numbers.ToHashSet(StringComparer.Ordinal);
+    }
+
     public void Add(Card card) => db.Cards.Add(card);
 }
