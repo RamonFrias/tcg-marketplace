@@ -1,8 +1,10 @@
 using BuildingBlocks.Application;
 using BuildingBlocks.Messaging;
 using Catalog.Application.Abstractions;
+using Catalog.Infrastructure.Import;
 using Catalog.Infrastructure.Persistence;
 using Catalog.Infrastructure.Seed;
+using System.Net.Http.Headers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -29,8 +31,33 @@ public static class DependencyInjection
         builder.AddOutbox<CatalogDbContext>();
         builder.Services.AddScoped<ICardRepository, CardRepository>();
         builder.Services.AddScoped<ICardReadService, CardReadService>();
+        builder.Services.AddScoped<ICardImportRepository, CardImportRepository>();
+
+        AddCardSources(builder);
 
         return builder;
+    }
+
+    /// <summary>Fontes da importação (ADR 0012). Clientes tipados: a resiliência padrão do ServiceDefaults vale para os dois.</summary>
+    private static void AddCardSources(IHostApplicationBuilder builder)
+    {
+        builder.Services.AddHttpClient<ScryfallCardSource>(http =>
+        {
+            http.BaseAddress = ScryfallCardSource.BaseAddress;
+            http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("tcg-marketplace", "0.1"));
+            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        });
+        builder.Services.AddHttpClient<PokemonTcgCardSource>(http =>
+        {
+            http.BaseAddress = PokemonTcgCardSource.BaseAddress;
+            var apiKey = builder.Configuration["Catalog:PokemonTcgApiKey"];
+            if (!string.IsNullOrWhiteSpace(apiKey))
+            {
+                http.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
+            }
+        });
+        builder.Services.AddTransient<ICardSource>(provider => provider.GetRequiredService<ScryfallCardSource>());
+        builder.Services.AddTransient<ICardSource>(provider => provider.GetRequiredService<PokemonTcgCardSource>());
     }
 
     /// <summary>Só em Development: aplica as migrations pendentes e popula o seed se o catálogo estiver vazio.</summary>

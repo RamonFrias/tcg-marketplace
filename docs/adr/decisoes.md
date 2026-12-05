@@ -16,7 +16,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Modelo de negócio | Marketplace com várias lojas e sub-pedido por loja | [0007](0007-servico-catalog.md), [0009](0009-servico-store.md) |  |
 | Jogos no lançamento | Magic: The Gathering; Pokémon TCG; Yu-Gi-Oh!; One Piece; Lorcana |  |  |
 | Atributos de uma oferta (listing) | Condição (NM/LP/MP/HP/DMG); Idioma; Foil / holo; Edição / coleção; Preço; Quantidade | [0010](0010-servico-inventory-e-primeiros-eventos.md) | A coleção fica no card; a oferta tem edição opcional em texto. Preço só em BRL. |
-| Fonte dos dados dos cards | Seed fake + importação opcional |  |  |
+| Fonte dos dados dos cards | Seed fake + importação opcional | [0012](0012-importacao-de-cards.md) | Importação de Magic (Scryfall) e Pokémon (pokemontcg.io) por coleção, em segundo plano; os outros jogos só no seed. |
 | Front-end | Só API (Swagger / Postman) |  |  |
 
 ## B. Stack e ambiente local
@@ -71,7 +71,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
-| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009, Inventory no ADR 0010, Search no ADR 0011). |
+| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009, Inventory no ADR 0010, Search no ADR 0011, importação de cards no ADR 0012). |
 | Ritmo / prazo esperado | 1 semana |  |  |
 
 ## G. Anotações livres

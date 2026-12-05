@@ -22,11 +22,11 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 ## Fase atual
 
-**Fase 1 · Vitrine** (Catalog, Store, Inventory, Search), um PR por serviço. Prontos: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010) e **Search** (busca de cards no OpenSearch, ADR 0011).
+**Fase 1 · Vitrine** (Catalog, Store, Inventory, Search), um PR por serviço. Prontos: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010), **Search** (busca de cards no OpenSearch, ADR 0011) e a **importação de cards** da Scryfall e da pokemontcg.io (ADR 0012). Com ela a Fase 1 fica completa.
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|
-| Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `GET /api/catalog/health` |
+| Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `POST /api/catalog/admin/imports/{game}/{set}` (Magic pela Scryfall, Pokemon pela pokemontcg.io; 202) · `GET /api/catalog/admin/imports/{id}` · `GET /api/catalog/health` |
 | Store | `POST /api/store/shops` · `GET /api/store/shops/{id}` · `GET /api/store/shops/by-slug/{slug}` · `GET /api/store/shops?state=&city=&name=&page=&pageSize=` · `GET /api/store/health` |
 | Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health` |
 | Search | `GET /api/search/cards?q=&game=&set=&rarity=&condition=&language=&foil=&inStock=&minPrice=&maxPrice=&sort=&page=&pageSize=` (`sort`: relevance, price, -price, name) · `GET /api/search/health` |
