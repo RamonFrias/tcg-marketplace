@@ -21,7 +21,8 @@ uma chamada HTTP síncrona a cada cadastro acoplaria a disponibilidade dos três
   (`NULLS NOT DISTINCT`, para duas ofertas sem edição também colidirem). Repetir a variante devolve **409**; o lojista
   ajusta o estoque da oferta existente.
 - **Concorrência otimista** pela coluna de sistema `xmin` do Postgres: duas alterações simultâneas da mesma oferta
-  não se sobrescrevem; a segunda recebe **409** e repete depois de ler de novo.
+  não se sobrescrevem; a segunda recebe **409** e repete depois de ler de novo. *(Revisto no ADR 0011: o token
+  passou a ser a revisão da oferta, que também vai no evento `ListingUpdated`.)*
 - **Lojas e cards chegam por evento.** O Inventory mantém cópias locais (`known_shops`, `known_cards`) alimentadas por
   `ShopRegistered` (Store) e `CardRegistered` (Catalog). Criar oferta de loja ou card desconhecido devolve **400**,
   com a mensagem de que o cadastro pode ainda não ter chegado (consistência eventual, cerca de 2 segundos no local).

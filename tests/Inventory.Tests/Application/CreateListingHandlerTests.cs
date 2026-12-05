@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Contracts.Inventory;
 using BuildingBlocks.SharedKernel;
 using Inventory.Application.Abstractions;
 using Inventory.Application.UseCases.Listings.CreateListing;
@@ -16,6 +17,7 @@ public class CreateListingHandlerTests
 
     private readonly IListingRepository _listings = Substitute.For<IListingRepository>();
     private readonly IReferenceRepository _references = Substitute.For<IReferenceRepository>();
+    private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly CreateListingHandler _handler;
@@ -25,7 +27,7 @@ public class CreateListingHandlerTests
         _clock.GetUtcNow().Returns(Now);
         _references.ShopExistsAsync(ShopId, Arg.Any<CancellationToken>()).Returns(true);
         _references.CardExistsAsync(CardId, Arg.Any<CancellationToken>()).Returns(true);
-        _handler = new CreateListingHandler(_listings, _references, _unitOfWork, _clock);
+        _handler = new CreateListingHandler(_listings, _references, _publisher, _unitOfWork, _clock);
     }
 
     private static CreateListingCommand Command(string condition = "nm", decimal price = 12.5m) =>
@@ -47,6 +49,32 @@ public class CreateListingHandlerTests
             && l.Quantity == 3
             && l.CreatedAt == Now));
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_OfertaNova_PublicaListingUpdatedNaRevisaoUm()
+    {
+        var result = await _handler.Handle(Command(), CancellationToken.None);
+
+        _publisher.Received(1).Publish(Arg.Is<ListingUpdated>(e =>
+            e.ListingId == result.Value
+            && e.ShopId == ShopId
+            && e.CardId == CardId
+            && e.Condition == "NM"
+            && e.Price == 12.5m
+            && e.Quantity == 3
+            && e.Revision == 1
+            && e.OccurredAt == Now));
+    }
+
+    [Fact]
+    public async Task Handle_VarianteRepetida_NaoPublica()
+    {
+        _listings.VariantExistsAsync(Arg.Any<Listing>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        await _handler.Handle(Command(), CancellationToken.None);
+
+        _publisher.DidNotReceive().Publish(Arg.Any<ListingUpdated>());
     }
 
     [Fact]

@@ -29,7 +29,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Isolamento do banco por serviço | Um database por serviço no mesmo container | [0003](0003-postgres-com-um-banco-por-servico.md) |  |
 | Acesso a dados | EF Core | [0003](0003-postgres-com-um-banco-por-servico.md) | EF Core **10**: o 11 exige .NET 11 (ADR 0007). |
 | Mensageria entre serviços | Azure Service Bus Emulator (topics + queues) | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
-| Motor de busca (Search) | OpenSearch |  |  |
+| Motor de busca (Search) | OpenSearch | [0011](0011-servico-search-com-opensearch.md) | Um resultado por card, ofertas nested, alimentado por CardRegistered e ListingUpdated. |
 | API Gateway local | YARP | [0001](0001-microsservicos-com-azure-functions.md) |  |
 | Autenticação | JWT próprio (serviço Identity) | [0008](0008-fase-1-sem-autenticacao.md) | Login só a partir da Fase 2; a Fase 1 roda sem autenticação (ADR 0008). |
 | Imagens dos cards | URL da API de origem |  |  |
@@ -47,7 +47,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
 | Saga do checkout | Orquestração com Durable Functions | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
-| Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0010](0010-servico-inventory-e-primeiros-eventos.md) | Outbox, Inbox e concorrência otimista (xmin) implantados no Inventory (ADR 0010). |
+| Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0010](0010-servico-inventory-e-primeiros-eventos.md), [0011](0011-servico-search-com-opensearch.md) | Outbox, Inbox e concorrência otimista implantados no Inventory (ADR 0010); a concorrência passou do xmin para a revisão da oferta e o CQRS no Search entrou com o ADR 0011. |
 | Quando reservar o estoque | Só no checkout |  |  |
 | Tempo de expiração da reserva | 20 minutos |  |  |
 | Pagamento | Gateway simulado |  |  |
@@ -71,7 +71,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
-| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009, Inventory no ADR 0010). |
+| Fases confirmadas | Fase 0 · Fundação; Fase 1 · Vitrine (Catalog, Store, Inventory, Search) |  | Primeiro vamos implementar a fase 0 e 1, depois vamos uma a uma nas restantes. Fase 0 mesclada; Fase 1 em andamento, um PR por serviço (Catalog pronto, Store no ADR 0009, Inventory no ADR 0010, Search no ADR 0011). |
 | Ritmo / prazo esperado | 1 semana |  |  |
 
 ## G. Anotações livres

@@ -18,6 +18,12 @@
     <Project Path="src/services/Catalog/Catalog.Functions/Catalog.Functions.csproj" />
     <Project Path="src/services/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Search/">
+    <Project Path="src/services/Search/Search.Application/Search.Application.csproj" />
+    <Project Path="src/services/Search/Search.Domain/Search.Domain.csproj" />
+    <Project Path="src/services/Search/Search.Functions/Search.Functions.csproj" />
+    <Project Path="src/services/Search/Search.Infrastructure/Search.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/services/Inventory/">
     <Project Path="src/services/Inventory/Inventory.Application/Inventory.Application.csproj" />
     <Project Path="src/services/Inventory/Inventory.Domain/Inventory.Domain.csproj" />
@@ -34,6 +40,7 @@
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
     <Project Path="tests/Inventory.Tests/Inventory.Tests.csproj" />
+    <Project Path="tests/Search.Tests/Search.Tests.csproj" />
     <Project Path="tests/Store.Tests/Store.Tests.csproj" />
   </Folder>
 </Solution>
