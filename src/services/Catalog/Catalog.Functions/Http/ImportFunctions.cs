@@ -1,5 +1,7 @@
 using BuildingBlocks.Application;
 using BuildingBlocks.Functions;
+using BuildingBlocks.Functions.Security;
+using BuildingBlocks.Security;
 using Catalog.Application.UseCases.Imports;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +10,7 @@ using Microsoft.Azure.Functions.Worker;
 namespace Catalog.Functions.Http;
 
 /// <summary>
-/// Rotas /api/catalog/admin/imports. Pedir responde 202 com o endereço para acompanhar; quem importa é o timer
+/// Rotas /api/catalog/admin/imports, só para admin. Pedir responde 202 com o endereço para acompanhar; quem importa é o timer
 /// <see cref="Messaging.CardImportFunction"/>, fora do tempo limite da requisição HTTP.
 /// </summary>
 public sealed class ImportFunctions(
@@ -22,6 +24,12 @@ public sealed class ImportFunctions(
         string set,
         CancellationToken cancellationToken)
     {
+        var (_, denied) = HttpAuth.Authorize(request, AppRoles.Admin);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var result = await requestImport.Handle(new RequestCardImportCommand(game, set), cancellationToken);
         return result.IsSuccess
             ? new AcceptedResult($"/api/catalog/admin/imports/{result.Value}", new { id = result.Value })
@@ -34,6 +42,12 @@ public sealed class ImportFunctions(
         Guid id,
         CancellationToken cancellationToken)
     {
+        var (_, denied) = HttpAuth.Authorize(request, AppRoles.Admin);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var result = await getImport.Handle(new GetCardImportQuery(id), cancellationToken);
         return result.IsSuccess ? new OkObjectResult(result.Value) : HttpResults.Problem(result.Error);
     }

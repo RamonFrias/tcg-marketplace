@@ -7,4 +7,5 @@ public sealed record ShopResponse(
     string City,
     string State,
     string? Description,
-    DateTimeOffset RegisteredAt);
+    DateTimeOffset RegisteredAt,
+    Guid? OwnerId = null);

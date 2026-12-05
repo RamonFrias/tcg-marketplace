@@ -4,6 +4,9 @@ namespace Inventory.Domain.Listings;
 
 public static class ListingErrors
 {
+    public static readonly Error NotShopOwner =
+        Error.Forbidden("Listing.NotShopOwner", "Só o dono da loja (ou um admin) pode cadastrar e alterar as ofertas dela.");
+
     public static readonly Error ShopRequired = Error.Validation("Listing.ShopRequired", "Informe a loja da oferta.");
 
     public static readonly Error CardRequired = Error.Validation("Listing.CardRequired", "Informe o card da oferta.");

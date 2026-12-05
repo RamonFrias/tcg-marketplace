@@ -1,6 +1,8 @@
 using System.Globalization;
 using BuildingBlocks.Application;
 using BuildingBlocks.Functions;
+using BuildingBlocks.Functions.Security;
+using BuildingBlocks.Security;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +28,12 @@ public sealed class ShopsFunctions(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "store/shops")] HttpRequest request,
         CancellationToken cancellationToken)
     {
+        var (user, denied) = HttpAuth.Authorize(request, AppRoles.Seller);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
         var (command, invalidBody) = await request.ReadJsonAsync<RegisterShopCommand>(cancellationToken);
         if (invalidBody is not null)
         {
@@ -38,7 +46,7 @@ public sealed class ShopsFunctions(
             return HttpResults.Validation(validation);
         }
 
-        var result = await registerShop.Handle(command!, cancellationToken);
+        var result = await registerShop.Handle(command! with { OwnerId = user!.Id }, cancellationToken);
         return result.IsSuccess
             ? new CreatedResult($"/api/store/shops/{result.Value}", new { id = result.Value })
             : HttpResults.Problem(result.Error);

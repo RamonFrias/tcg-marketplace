@@ -16,6 +16,23 @@ public class ShopTests
         Shop.Create(name, slug, city, state, description, Now);
 
     [Fact]
+    public void Create_ComDono_GuardaODono()
+    {
+        var owner = Guid.CreateVersion7();
+
+        var shop = Shop.Create("Loja", null, "Recife", "PE", null, Now, owner).Value;
+
+        Assert.Equal(owner, shop.OwnerId);
+    }
+
+    [Fact]
+    public void Create_SemDonoOuGuidVazio_FicaSemDono()
+    {
+        Assert.Null(Create().Value.OwnerId);
+        Assert.Null(Shop.Create("Loja", null, "Recife", "PE", null, Now, Guid.Empty).Value.OwnerId);
+    }
+
+    [Fact]
     public void Create_DadosValidos_NormalizaOsCampos()
     {
         var shop = Create().Value;

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
 using FluentValidation;
@@ -8,10 +9,10 @@ using Inventory.Domain.Listings;
 namespace Inventory.Application.UseCases.Listings.ChangeListing;
 
 /// <summary>Troca o preço da oferta (em reais).</summary>
-public sealed record ChangeListingPriceCommand(Guid ListingId, decimal Price) : ICommand;
+public sealed record ChangeListingPriceCommand(Guid ListingId, decimal Price, [property: JsonIgnore] Actor? Actor = null) : ICommand;
 
 /// <summary>Define o estoque disponível da oferta. Zero deixa a oferta esgotada.</summary>
-public sealed record ChangeListingStockCommand(Guid ListingId, int Quantity) : ICommand;
+public sealed record ChangeListingStockCommand(Guid ListingId, int Quantity, [property: JsonIgnore] Actor? Actor = null) : ICommand;
 
 public sealed class ChangeListingPriceValidator : AbstractValidator<ChangeListingPriceCommand>
 {
@@ -35,6 +36,7 @@ public sealed class ChangeListingStockValidator : AbstractValidator<ChangeListin
 
 public sealed class ChangeListingPriceHandler(
     IListingRepository listings,
+    IReferenceRepository references,
     IIntegrationEventPublisher publisher,
     IUnitOfWork unitOfWork,
     TimeProvider clock)
@@ -49,8 +51,9 @@ public sealed class ChangeListingPriceHandler(
         }
 
         return await ListingChange.ApplyAsync(
-            new(listings, publisher, unitOfWork, clock),
+            new(listings, references, publisher, unitOfWork, clock),
             command.ListingId,
+            command.Actor,
             (listing, now) => listing.ChangePrice(price.Value, now),
             cancellationToken);
     }
@@ -58,6 +61,7 @@ public sealed class ChangeListingPriceHandler(
 
 public sealed class ChangeListingStockHandler(
     IListingRepository listings,
+    IReferenceRepository references,
     IIntegrationEventPublisher publisher,
     IUnitOfWork unitOfWork,
     TimeProvider clock)
@@ -65,21 +69,23 @@ public sealed class ChangeListingStockHandler(
 {
     public Task<Result> Handle(ChangeListingStockCommand command, CancellationToken cancellationToken) =>
         ListingChange.ApplyAsync(
-            new(listings, publisher, unitOfWork, clock),
+            new(listings, references, publisher, unitOfWork, clock),
             command.ListingId,
+            command.Actor,
             (listing, now) => listing.ChangeQuantity(command.Quantity, now),
             cancellationToken);
 }
 
 /// <summary>
-/// Passos comuns de uma alteração: carregar, aplicar a regra do domínio, publicar o estado novo e salvar com
-/// concorrência otimista. Se a regra não mudou nada (mesmo valor), não salva nem publica.
+/// Passos comuns de uma alteração: carregar, conferir o dono da loja, aplicar a regra do domínio, publicar o estado
+/// novo e salvar com concorrência otimista. Se a regra não mudou nada (mesmo valor), não salva nem publica.
 /// </summary>
 internal static class ListingChange
 {
     public static async Task<Result> ApplyAsync(
         ListingChangeServices services,
         Guid listingId,
+        Actor? actor,
         Func<Listing, DateTimeOffset, Result> change,
         CancellationToken cancellationToken)
     {
@@ -87,6 +93,12 @@ internal static class ListingChange
         if (listing is null)
         {
             return Result.Failure(ListingErrors.NotFound);
+        }
+
+        var shop = await services.References.FindShopAsync(listing.ShopId, cancellationToken);
+        if (actor?.CanManage(shop?.OwnerId) != true)
+        {
+            return Result.Failure(ListingErrors.NotShopOwner);
         }
 
         var revision = listing.Revision;
@@ -115,6 +127,7 @@ internal static class ListingChange
 
 internal sealed record ListingChangeServices(
     IListingRepository Listings,
+    IReferenceRepository References,
     IIntegrationEventPublisher Publisher,
     IUnitOfWork UnitOfWork,
     TimeProvider Clock);

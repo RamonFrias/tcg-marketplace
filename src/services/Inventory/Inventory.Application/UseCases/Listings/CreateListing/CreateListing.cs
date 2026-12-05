@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
 using Inventory.Application.IntegrationEvents;
@@ -7,7 +8,10 @@ using Inventory.Domain.Listings;
 
 namespace Inventory.Application.UseCases.Listings.CreateListing;
 
-/// <summary>Cadastra uma oferta de uma loja para um card. Preço em reais; condição e idioma pelas siglas.</summary>
+/// <summary>
+/// Cadastra uma oferta de uma loja para um card. Preço em reais; condição e idioma pelas siglas. Só o dono da loja (ou
+/// um admin) cadastra: Actor vem do token, preenchido pela borda.
+/// </summary>
 public sealed record CreateListingCommand(
     Guid ShopId,
     Guid CardId,
@@ -16,7 +20,8 @@ public sealed record CreateListingCommand(
     bool Foil,
     string? Edition,
     decimal Price,
-    int Quantity) : ICommand<Guid>;
+    int Quantity,
+    [property: JsonIgnore] Actor? Actor = null) : ICommand<Guid>;
 
 public sealed class CreateListingValidator : AbstractValidator<CreateListingCommand>
 {
@@ -79,9 +84,15 @@ public sealed class CreateListingHandler(
         }
 
         // Loja e card são de outros serviços: o Inventory confere nas referências que recebeu por evento.
-        if (!await references.ShopExistsAsync(command.ShopId, cancellationToken))
+        var shop = await references.FindShopAsync(command.ShopId, cancellationToken);
+        if (shop is null)
         {
             return ListingErrors.UnknownShop;
+        }
+
+        if (command.Actor?.CanManage(shop.OwnerId) != true)
+        {
+            return ListingErrors.NotShopOwner;
         }
 
         if (!await references.CardExistsAsync(command.CardId, cancellationToken))

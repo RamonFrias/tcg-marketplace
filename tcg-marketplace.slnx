@@ -4,6 +4,7 @@
     <Project Path="src/building-blocks/BuildingBlocks.Contracts/BuildingBlocks.Contracts.csproj" />
     <Project Path="src/building-blocks/BuildingBlocks.Functions/BuildingBlocks.Functions.csproj" />
     <Project Path="src/building-blocks/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj" />
+    <Project Path="src/building-blocks/BuildingBlocks.Security/BuildingBlocks.Security.csproj" />
     <Project Path="src/building-blocks/BuildingBlocks.SharedKernel/BuildingBlocks.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/platform/">
@@ -30,6 +31,12 @@
     <Project Path="src/services/Inventory/Inventory.Functions/Inventory.Functions.csproj" />
     <Project Path="src/services/Inventory/Inventory.Infrastructure/Inventory.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Identity/">
+    <Project Path="src/services/Identity/Identity.Application/Identity.Application.csproj" />
+    <Project Path="src/services/Identity/Identity.Domain/Identity.Domain.csproj" />
+    <Project Path="src/services/Identity/Identity.Functions/Identity.Functions.csproj" />
+    <Project Path="src/services/Identity/Identity.Infrastructure/Identity.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/services/Store/">
     <Project Path="src/services/Store/Store.Application/Store.Application.csproj" />
     <Project Path="src/services/Store/Store.Domain/Store.Domain.csproj" />
@@ -41,6 +48,7 @@
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
     <Project Path="tests/Inventory.Tests/Inventory.Tests.csproj" />
     <Project Path="tests/Search.Tests/Search.Tests.csproj" />
+    <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="tests/Store.Tests/Store.Tests.csproj" />
   </Folder>
 </Solution>

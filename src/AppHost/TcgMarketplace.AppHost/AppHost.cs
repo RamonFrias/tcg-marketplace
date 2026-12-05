@@ -1,5 +1,21 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
+// Subir só parte dos serviços quando a máquina não aguenta a stack inteira (cada Function App custa centenas de MB):
+// AppHost:Services=identity,catalog,store,inventory (argumento --AppHost:Services=... ou variável AppHost__Services).
+// Vazio sobe tudo. Bancos e tópicos continuam declarados; só os Function Apps (e o OpenSearch do Search) ficam de fora.
+var selected = (builder.Configuration["AppHost:Services"] ?? string.Empty)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+string[] knownServices = ["identity", "catalog", "store", "inventory", "search"];
+var unknown = selected.Except(knownServices, StringComparer.OrdinalIgnoreCase).ToArray();
+if (unknown.Length > 0)
+{
+    throw new InvalidOperationException(
+        $"AppHost:Services com serviço desconhecido: {string.Join(", ", unknown)}. Válidos: {string.Join(", ", knownServices)}.");
+}
+
+bool Runs(string service) => selected.Count == 0 || selected.Contains(service);
+
 // Postgres único com um banco por serviço (ADR 0003).
 var postgres = builder.AddPostgres("postgres")
     .WithDataVolume("tcg-marketplace-postgres")
@@ -26,7 +42,7 @@ var storage = builder.AddAzureStorage("storage")
         .WithLifetime(ContainerLifetime.Persistent));
 
 // OpenSearch para o serviço Search (modelo de leitura). Segurança desligada: só uso local.
-var opensearch = builder.AddContainer("opensearch", "opensearchproject/opensearch", "3.10.1")
+var opensearch = !Runs("search") ? null : builder.AddContainer("opensearch", "opensearchproject/opensearch", "3.10.1")
     .WithEnvironment("discovery.type", "single-node")
     .WithEnvironment("DISABLE_SECURITY_PLUGIN", "true")
     .WithEnvironment("DISABLE_INSTALL_DEMO_CONFIG", "true")
@@ -35,48 +51,76 @@ var opensearch = builder.AddContainer("opensearch", "opensearchproject/opensearc
     .WithVolume("tcg-marketplace-opensearch", "/usr/share/opensearch/data")
     .WithLifetime(ContainerLifetime.Persistent);
 
+// JWT próprio (ADR 0013): chave HS256 gerada na primeira subida e guardada nos segredos do Aspire na máquina
+// (~/.aspire/secrets); o Identity assina e a borda de cada serviço valida. A senha do admin de desenvolvimento
+// também é gerada e aparece no dashboard, em Parameters.
+var jwtSigningKey = builder.AddParameter(
+    "jwt-signing-key",
+    new GenerateParameterDefault { MinLength = 64, Special = false },
+    secret: true,
+    persist: true);
+var adminPassword = builder.AddParameter(
+    "identity-admin-password",
+    new GenerateParameterDefault { MinLength = 16, Special = false },
+    secret: true,
+    persist: true);
+
+var identityDb = postgres.AddDatabase("identitydb");
+var identity = !Runs("identity") ? null : builder.AddAzureFunctionsProject("identity-functions", "../../services/Identity/Identity.Functions/Identity.Functions.csproj")
+    .WithReference(identityDb)
+    .WaitFor(identityDb)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .WithEnvironment("Identity__AdminPassword", adminPassword)
+    .WithHostStorage(storage);
+
 // Serviços: caminhos relativos à pasta do AppHost (Aspire 17).
 // Catalog e Store publicam pelo Outbox; o Inventory consome os eventos deles (ADR 0010) e publica os das ofertas;
 // o Search consome os do Catalog e do Inventory e mantém o índice no OpenSearch (ADR 0011).
 var catalogDb = postgres.AddDatabase("catalogdb");
-var catalog = builder.AddAzureFunctionsProject("catalog-functions", "../../services/Catalog/Catalog.Functions/Catalog.Functions.csproj")
+var catalog = !Runs("catalog") ? null : builder.AddAzureFunctionsProject("catalog-functions", "../../services/Catalog/Catalog.Functions/Catalog.Functions.csproj")
     .WithReference(catalogDb)
     .WaitFor(catalogDb)
     .WithReference(messaging)
     .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
 var storeDb = postgres.AddDatabase("storedb");
-var store = builder.AddAzureFunctionsProject("store-functions", "../../services/Store/Store.Functions/Store.Functions.csproj")
+var store = !Runs("store") ? null : builder.AddAzureFunctionsProject("store-functions", "../../services/Store/Store.Functions/Store.Functions.csproj")
     .WithReference(storeDb)
     .WaitFor(storeDb)
     .WithReference(messaging)
     .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
 var inventoryDb = postgres.AddDatabase("inventorydb");
-var inventory = builder.AddAzureFunctionsProject("inventory-functions", "../../services/Inventory/Inventory.Functions/Inventory.Functions.csproj")
+var inventory = !Runs("inventory") ? null : builder.AddAzureFunctionsProject("inventory-functions", "../../services/Inventory/Inventory.Functions/Inventory.Functions.csproj")
     .WithReference(inventoryDb)
     .WaitFor(inventoryDb)
     .WithReference(messaging)
     .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
 var searchDb = postgres.AddDatabase("searchdb");
-var search = builder.AddAzureFunctionsProject("search-functions", "../../services/Search/Search.Functions/Search.Functions.csproj")
+var search = !Runs("search") ? null : builder.AddAzureFunctionsProject("search-functions", "../../services/Search/Search.Functions/Search.Functions.csproj")
     .WithReference(searchDb)
     .WaitFor(searchDb)
     .WithReference(messaging)
     .WaitFor(messaging)
-    .WithReference(opensearch.GetEndpoint("http"))
-    .WaitFor(opensearch)
+    .WithReference(opensearch!.GetEndpoint("http"))
+    .WaitFor(opensearch!)
     .WithHostStorage(storage);
 
-builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
-    .WithExternalHttpEndpoints()
-    .WithReference(catalog)
-    .WithReference(store)
-    .WithReference(inventory)
-    .WithReference(search);
+var gateway = builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
+    .WithExternalHttpEndpoints();
+foreach (var service in new[] { identity, catalog, store, inventory, search })
+{
+    if (service is not null)
+    {
+        gateway.WithReference(service);
+    }
+}
 
 await builder.Build().RunAsync();

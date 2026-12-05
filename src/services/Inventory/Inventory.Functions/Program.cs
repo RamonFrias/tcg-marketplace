@@ -1,3 +1,4 @@
+using BuildingBlocks.Functions.Security;
 using Inventory.Application;
 using Inventory.Infrastructure;
 using Microsoft.Azure.Functions.Worker.Builder;
@@ -8,6 +9,7 @@ var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
 builder.AddServiceDefaults();
+builder.AddJwtAuthentication();
 builder.Services.AddInventoryApplication();
 builder.AddInventoryInfrastructure();
 

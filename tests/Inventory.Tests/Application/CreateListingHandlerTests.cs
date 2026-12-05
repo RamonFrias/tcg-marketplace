@@ -4,6 +4,7 @@ using BuildingBlocks.SharedKernel;
 using Inventory.Application.Abstractions;
 using Inventory.Application.UseCases.Listings.CreateListing;
 using Inventory.Domain.Listings;
+using Inventory.Domain.References;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -14,6 +15,7 @@ public class CreateListingHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
     private static readonly Guid ShopId = Guid.CreateVersion7();
     private static readonly Guid CardId = Guid.CreateVersion7();
+    private static readonly Guid OwnerId = Guid.CreateVersion7();
 
     private readonly IListingRepository _listings = Substitute.For<IListingRepository>();
     private readonly IReferenceRepository _references = Substitute.For<IReferenceRepository>();
@@ -25,13 +27,52 @@ public class CreateListingHandlerTests
     public CreateListingHandlerTests()
     {
         _clock.GetUtcNow().Returns(Now);
-        _references.ShopExistsAsync(ShopId, Arg.Any<CancellationToken>()).Returns(true);
+        _references.FindShopAsync(ShopId, Arg.Any<CancellationToken>()).Returns(Shop(OwnerId));
         _references.CardExistsAsync(CardId, Arg.Any<CancellationToken>()).Returns(true);
         _handler = new CreateListingHandler(_listings, _references, _publisher, _unitOfWork, _clock);
     }
 
-    private static CreateListingCommand Command(string condition = "nm", decimal price = 12.5m) =>
-        new(ShopId, CardId, condition, "pt", true, "1ª edição", price, 3);
+    private static KnownShop Shop(Guid? owner) => KnownShop.Create(ShopId, "loja", "Loja", "Recife", "PE", Now, owner).Value;
+
+    private static CreateListingCommand Command(string condition = "nm", decimal price = 12.5m, Actor? actor = null) =>
+        new(ShopId, CardId, condition, "pt", true, "1ª edição", price, 3, actor ?? new Actor(OwnerId, IsAdmin: false));
+
+    [Fact]
+    public async Task Handle_LojistaQueNaoEDono_RetornaProibidoSemSalvar()
+    {
+        var result = await _handler.Handle(Command(actor: new Actor(Guid.CreateVersion7(), IsAdmin: false)), CancellationToken.None);
+
+        Assert.Equal(ListingErrors.NotShopOwner, result.Error);
+        await AssertNothingSaved();
+    }
+
+    [Fact]
+    public async Task Handle_SemQuemPede_RetornaProibido()
+    {
+        var result = await _handler.Handle(Command() with { Actor = null }, CancellationToken.None);
+
+        Assert.Equal(ListingErrors.NotShopOwner, result.Error);
+    }
+
+    [Fact]
+    public async Task Handle_AdminEmLojaSemDono_Cadastra()
+    {
+        _references.FindShopAsync(ShopId, Arg.Any<CancellationToken>()).Returns(Shop(owner: null));
+
+        var result = await _handler.Handle(Command(actor: new Actor(Guid.CreateVersion7(), IsAdmin: true)), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Handle_LojistaEmLojaSemDono_RetornaProibido()
+    {
+        _references.FindShopAsync(ShopId, Arg.Any<CancellationToken>()).Returns(Shop(owner: null));
+
+        var result = await _handler.Handle(Command(), CancellationToken.None);
+
+        Assert.Equal(ListingErrors.NotShopOwner, result.Error);
+    }
 
     [Fact]
     public async Task Handle_OfertaNova_SalvaERetornaOId()
@@ -80,7 +121,7 @@ public class CreateListingHandlerTests
     [Fact]
     public async Task Handle_LojaDesconhecida_RetornaErroSemSalvar()
     {
-        _references.ShopExistsAsync(ShopId, Arg.Any<CancellationToken>()).Returns(false);
+        _references.FindShopAsync(ShopId, Arg.Any<CancellationToken>()).Returns((KnownShop?)null);
 
         var result = await _handler.Handle(Command(), CancellationToken.None);
 
@@ -127,7 +168,7 @@ public class CreateListingHandlerTests
         var result = await _handler.Handle(Command(condition: "EX"), CancellationToken.None);
 
         Assert.Equal(ListingErrors.InvalidCondition, result.Error);
-        await _references.DidNotReceive().ShopExistsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _references.DidNotReceive().FindShopAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await AssertNothingSaved();
     }
 
