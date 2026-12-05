@@ -12,9 +12,10 @@ public sealed class Shop : AggregateRoot<ShopId>
     public const int MaxCityLength = 100;
     public const int MaxDescriptionLength = 1000;
 
-    private Shop(ShopId id, string name, Slug slug, string city, string state, string? description, DateTimeOffset registeredAt)
+    private Shop(ShopId id, string name, Slug slug, string city, string state, string? description, Guid? ownerId, DateTimeOffset registeredAt)
         : base(id)
     {
+        OwnerId = ownerId;
         Name = name;
         Slug = slug;
         City = city;
@@ -37,13 +38,17 @@ public sealed class Shop : AggregateRoot<ShopId>
 
     public DateTimeOffset RegisteredAt { get; private set; }
 
+    /// <summary>Lojista dono da loja (id do usuário no Identity). Loja do seed não tem dono: só o admin gerencia.</summary>
+    public Guid? OwnerId { get; private set; }
+
     public static Result<Shop> Create(
         string name,
         string? slug,
         string city,
         string state,
         string? description,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? ownerId = null)
     {
         var normalizedName = Clean(name);
         var normalizedCity = Clean(city);
@@ -77,6 +82,7 @@ public sealed class Shop : AggregateRoot<ShopId>
             normalizedCity,
             normalizedState,
             normalizedDescription,
+            ownerId == Guid.Empty ? null : ownerId,
             now);
 
         shop.RaiseDomainEvent(new ShopRegistered(shop.Id, shop.Slug.Value, shop.Name, now));

@@ -24,8 +24,10 @@ public class RegisterShopHandlerTests
         _handler = new RegisterShopHandler(_shops, _publisher, _unitOfWork, _clock);
     }
 
+    private static readonly Guid OwnerId = Guid.CreateVersion7();
+
     private static RegisterShopCommand Command(string name = "Toca do Dragão", string? slug = null) =>
-        new(name, slug, "Campinas", "SP", "Cards avulsos.");
+        new(name, slug, "Campinas", "SP", "Cards avulsos.", OwnerId);
 
     [Fact]
     public async Task Handle_LojaNova_SalvaERetornaOId()
@@ -50,7 +52,9 @@ public class RegisterShopHandlerTests
             && e.Name == "Toca do Dragão"
             && e.City == "Campinas"
             && e.State == "SP"
+            && e.OwnerId == OwnerId
             && e.OccurredAt == Now));
+        _shops.Received(1).Add(Arg.Is<Shop>(s => s.OwnerId == OwnerId));
     }
 
     [Fact]

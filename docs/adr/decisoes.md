@@ -31,7 +31,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Mensageria entre serviços | Azure Service Bus Emulator (topics + queues) | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
 | Motor de busca (Search) | OpenSearch | [0011](0011-servico-search-com-opensearch.md) | Um resultado por card, ofertas nested, alimentado por CardRegistered e ListingUpdated. |
 | API Gateway local | YARP | [0001](0001-microsservicos-com-azure-functions.md) |  |
-| Autenticação | JWT próprio (serviço Identity) | [0008](0008-fase-1-sem-autenticacao.md) | Login só a partir da Fase 2; a Fase 1 roda sem autenticação (ADR 0008). |
+| Autenticação | JWT próprio (serviço Identity) | [0008](0008-fase-1-sem-autenticacao.md), [0013](0013-identity-jwt-e-papeis.md) | HS256 com chave gerada pelo Aspire, 60 min, sem refresh token; papéis customer, seller e admin; escrita exige papel e o Inventory confere o dono da loja. |
 | Imagens dos cards | URL da API de origem |  |  |
 
 ## C. Serviços

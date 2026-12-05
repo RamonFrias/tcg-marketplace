@@ -52,6 +52,11 @@
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
   </ItemGroup>
 
+  <!-- JWT próprio (ADR 0013): emissão no Identity e validação na borda de cada serviço. -->
+  <ItemGroup Label="Segurança">
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Validação">
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />

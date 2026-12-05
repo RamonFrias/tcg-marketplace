@@ -31,7 +31,7 @@ public sealed class ReferenceConsumers(
             actions,
             logger,
             (shop, ct) => registerShop.Handle(
-                new RegisterKnownShopCommand(shop.EventId, shop.ShopId, shop.Slug, shop.Name, shop.City, shop.State),
+                new RegisterKnownShopCommand(shop.EventId, shop.ShopId, shop.Slug, shop.Name, shop.City, shop.State, shop.OwnerId),
                 ct),
             cancellationToken);
 

@@ -31,7 +31,7 @@ Dependências só para dentro: **Functions → Infrastructure → Application �
 - **Pacotes:** versões só em `Directory.Packages.props`; warnings são erros; estilo do `.editorconfig` cobrado no build.
 - **Segredos:** nunca no repositório (user-secrets, variável de ambiente ou connection string do Aspire).
 - **Git:** branch `<tipo>/<servico>-<descricao>`, Conventional Commits em português, **PR para tudo**. A `main` é protegida e exige CI verde; **o merge é sempre do dono**, nunca do Claude.
-- **Fase 1 sem login** (ADR 0008): rotas abertas; o Identity entra na Fase 2.
+- **Login** (ADR 0013): leitura aberta; escrita chama `HttpAuth.Authorize(req, papeis)` na Function (401/403, admin passa sempre). Regra de dono vai no Application via `Actor` no command (`actor.CanManage(dono)`), nunca na borda. Id do usuário vem do token, nunca do corpo.
 - Decisão de arquitetura nova → ADR em `docs/adr`.
 
 ## Comandos

@@ -12,7 +12,8 @@ public sealed record RegisterKnownShopCommand(
     string Slug,
     string Name,
     string City,
-    string State) : ICommand;
+    string State,
+    Guid? OwnerId = null) : ICommand;
 
 /// <summary>Efeito do evento CardRegistered do Catalog: o Inventory passa a conhecer o card.</summary>
 public sealed record RegisterKnownCardCommand(
@@ -46,7 +47,7 @@ public sealed class RegisterKnownShopHandler(
 
         // Valida pelos critérios da criação mesmo quando a loja já é conhecida, antes de sobrescrever a cópia local.
         var now = clock.GetUtcNow();
-        var valid = KnownShop.Create(command.ShopId, command.Slug, command.Name, command.City, command.State, now);
+        var valid = KnownShop.Create(command.ShopId, command.Slug, command.Name, command.City, command.State, now, command.OwnerId);
         if (valid.IsFailure)
         {
             return Result.Failure(valid.Error);
@@ -61,7 +62,7 @@ public sealed class RegisterKnownShopHandler(
         {
             // Última entrega vence: a ordem entre eventos não é garantida. Basta enquanto só existe o "registrado";
             // quando o Store publicar alteração de loja, comparar OccurredAt antes de sobrescrever (ADR 0010).
-            existing.Update(command.Slug, command.Name, command.City, command.State, now);
+            existing.Update(command.Slug, command.Name, command.City, command.State, now, command.OwnerId);
         }
 
         inbox.MarkProcessed(command.MessageId, Consumer);

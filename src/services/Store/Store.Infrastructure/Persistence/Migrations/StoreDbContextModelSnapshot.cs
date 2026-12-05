@@ -100,6 +100,10 @@ namespace Store.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("name");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
                     b.Property<DateTimeOffset>("RegisteredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registered_at");
@@ -119,6 +123,9 @@ namespace Store.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_shops");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_shops_owner_id");
 
                     b.HasIndex("Slug")
                         .IsUnique()

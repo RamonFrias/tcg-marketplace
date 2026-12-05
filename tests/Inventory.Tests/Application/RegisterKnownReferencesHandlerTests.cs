@@ -72,6 +72,29 @@ public class RegisterKnownReferencesHandlerTests
     }
 
     [Fact]
+    public async Task Shop_EventoComDono_GuardaODono()
+    {
+        var owner = Guid.CreateVersion7();
+
+        await ShopHandler.Handle(ShopCommand(Guid.CreateVersion7(), Guid.CreateVersion7()) with { OwnerId = owner }, CancellationToken.None);
+
+        _references.Received(1).AddShop(Arg.Is<KnownShop>(s => s.OwnerId == owner));
+    }
+
+    [Fact]
+    public async Task Shop_ReentregaSemDono_NaoApagaODonoConhecido()
+    {
+        var shopId = Guid.CreateVersion7();
+        var owner = Guid.CreateVersion7();
+        var existing = KnownShop.Create(shopId, "toca", "Toca", "Campinas", "SP", Now.AddDays(-1), owner).Value;
+        _references.FindShopAsync(shopId, Arg.Any<CancellationToken>()).Returns(existing);
+
+        await ShopHandler.Handle(ShopCommand(Guid.CreateVersion7(), shopId), CancellationToken.None);
+
+        Assert.Equal(owner, existing.OwnerId);
+    }
+
+    [Fact]
     public async Task Shop_EventoInvalido_RetornaErroSemSalvar()
     {
         var result = await ShopHandler.Handle(ShopCommand(Guid.CreateVersion7(), Guid.CreateVersion7(), name: " "), CancellationToken.None);
