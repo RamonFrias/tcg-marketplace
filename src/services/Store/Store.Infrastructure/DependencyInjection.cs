@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -23,6 +24,9 @@ public static class DependencyInjection
             configureDbContextOptions: options => options.UseSnakeCaseNamingConvention());
 
         builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<StoreDbContext>());
+
+        // Outbox no banco do serviço + dispatcher que publica no Service Bus (ADR 0004).
+        builder.AddOutbox<StoreDbContext>();
         builder.Services.AddScoped<IShopRepository, ShopRepository>();
         builder.Services.AddScoped<IShopReadService, ShopReadService>();
 
@@ -34,9 +38,10 @@ public static class DependencyInjection
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
+        var publisher = scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher>();
         var clock = scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
 
         await db.Database.MigrateAsync(cancellationToken);
-        await StoreSeed.SeedAsync(db, clock, cancellationToken);
+        await StoreSeed.SeedAsync(db, publisher, clock, cancellationToken);
     }
 }

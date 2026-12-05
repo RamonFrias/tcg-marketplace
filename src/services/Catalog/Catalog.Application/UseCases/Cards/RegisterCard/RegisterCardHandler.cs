@@ -1,11 +1,16 @@
 using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
 using Catalog.Application.Abstractions;
+using Catalog.Application.IntegrationEvents;
 using Catalog.Domain.Cards;
 
 namespace Catalog.Application.UseCases.Cards.RegisterCard;
 
-public sealed class RegisterCardHandler(ICardRepository cards, IUnitOfWork unitOfWork, TimeProvider clock)
+public sealed class RegisterCardHandler(
+    ICardRepository cards,
+    IIntegrationEventPublisher publisher,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
     : ICommandHandler<RegisterCardCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(RegisterCardCommand command, CancellationToken cancellationToken)
@@ -15,6 +20,7 @@ public sealed class RegisterCardHandler(ICardRepository cards, IUnitOfWork unitO
             return CardErrors.InvalidGame;
         }
 
+        var now = clock.GetUtcNow();
         var created = Card.Create(
             game,
             command.SetCode,
@@ -23,7 +29,7 @@ public sealed class RegisterCardHandler(ICardRepository cards, IUnitOfWork unitO
             command.Name,
             command.Rarity,
             command.ImageUrl,
-            clock.GetUtcNow());
+            now);
         if (created.IsFailure)
         {
             return created.Error;
@@ -36,6 +42,9 @@ public sealed class RegisterCardHandler(ICardRepository cards, IUnitOfWork unitO
         }
 
         cards.Add(card);
+
+        // Vai para o Outbox no mesmo SaveChanges do card: os dois são gravados juntos ou nenhum.
+        publisher.Publish(CardIntegrationEvents.Registered(card, now));
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);

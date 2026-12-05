@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Store.Domain.Shops;
@@ -27,5 +28,6 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(StoreDbContext).Assembly);
+        modelBuilder.ApplyOutbox();
     }
 }

@@ -11,7 +11,8 @@ src/services/<Svc>/       um microsserviço por pasta (modelo pronto: Catalog)
   <Svc>.Infrastructure    EF Core + Postgres (um banco por serviço), migrations, seed, mensageria
   <Svc>.Functions         borda HTTP e consumidores (Azure Functions isolated). Fina: valida, chama o handler, traduz o resultado
 src/building-blocks/      SharedKernel (Entity, AggregateRoot, Result/Error, Money) · Application (ICommand, IQuery, PagedResult)
-                          Contracts (eventos de integração entre serviços) · Functions (ProblemDetails, validação 400)
+                          Contracts (eventos de integração entre serviços) · Functions (ProblemDetails, validação 400, consumidor)
+                          Messaging (Outbox e Inbox no EF Core, dispatcher para o Service Bus; ADR 0010)
 src/ServiceDefaults/      OpenTelemetry, health checks, service discovery, resiliência
 src/AppHost/              topologia local (Aspire): containers, bancos, Function Apps, gateway
 src/Gateway/              YARP: /api/<servico>/... → Function App do serviço

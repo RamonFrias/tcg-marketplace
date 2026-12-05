@@ -1,4 +1,5 @@
 using BuildingBlocks.Application;
+using BuildingBlocks.Contracts;
 using Catalog.Application.Abstractions;
 using Catalog.Application.UseCases.Cards.RegisterCard;
 using Catalog.Domain.Cards;
@@ -10,6 +11,7 @@ namespace Catalog.Tests.Application;
 public class RegisterCardHandlerTests
 {
     private readonly ICardRepository _cards = Substitute.For<ICardRepository>();
+    private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly RegisterCardHandler _handler;
@@ -17,7 +19,7 @@ public class RegisterCardHandlerTests
     public RegisterCardHandlerTests()
     {
         _clock.GetUtcNow().Returns(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
-        _handler = new RegisterCardHandler(_cards, _unitOfWork, _clock);
+        _handler = new RegisterCardHandler(_cards, _publisher, _unitOfWork, _clock);
     }
 
     private static RegisterCardCommand Command(string game = "Magic") =>
@@ -34,6 +36,24 @@ public class RegisterCardHandlerTests
     }
 
     [Fact]
+    public async Task Handle_CardNovo_PublicaCardRegisteredNoOutboxComOsDadosDoCard()
+    {
+        var result = await _handler.Handle(Command(), CancellationToken.None);
+
+        _publisher.Received(1).Publish(Arg.Is<BuildingBlocks.Contracts.Catalog.CardRegistered>(e =>
+            e.EventId != Guid.Empty
+            && e.CardId == result.Value
+            && e.Game == "Magic"
+            && e.SetCode == "dem1"
+            && e.SetName == "Demonstração"
+            && e.CollectorNumber == "007"
+            && e.Name == "Dragão de Cristal"
+            && e.Rarity == "Rare"
+            && e.ImageUrl == null
+            && e.OccurredAt == new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
     public async Task Handle_CardJaCadastrado_RetornaConflitoSemSalvar()
     {
         _cards.ExistsAsync(Game.Magic, "dem1", "007", Arg.Any<CancellationToken>()).Returns(true);
@@ -42,6 +62,7 @@ public class RegisterCardHandlerTests
 
         Assert.Equal(CardErrors.AlreadyRegistered, result.Error);
         _cards.DidNotReceive().Add(Arg.Any<Card>());
+        _publisher.DidNotReceive().Publish(Arg.Any<IIntegrationEvent>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

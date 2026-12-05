@@ -29,4 +29,4 @@ Os serviços precisam reagir ao que acontece nos outros (estoque reservado, pedi
 
 - **Mais fácil:** serviços desacoplados no tempo; nenhum evento perdido; reprocessamento seguro.
 - **Mais difícil:** consistência eventual; mais tabelas e uma Function de dispatcher por serviço.
-- **A fazer:** a infraestrutura de Outbox/Inbox entra junto com o primeiro evento da Fase 1 (skill `novo-evento`).
+- **Feito:** a infraestrutura de Outbox/Inbox entrou com o Inventory e os eventos `CardRegistered` e `ShopRegistered` ([ADR 0010](0010-servico-inventory-e-primeiros-eventos.md)).

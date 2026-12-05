@@ -1,5 +1,7 @@
 using System.Text.Json;
+using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
+using Catalog.Application.IntegrationEvents;
 using Catalog.Domain.Cards;
 using Catalog.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +24,12 @@ public static class CatalogSeed
         return JsonSerializer.Deserialize<List<SeedCard>>(stream, JsonOptions) ?? [];
     }
 
-    internal static async Task SeedAsync(CatalogDbContext db, TimeProvider clock, CancellationToken cancellationToken)
+    /// <summary>Cada card do seed também vai para o Outbox, para os outros serviços (Inventory) o conhecerem.</summary>
+    internal static async Task SeedAsync(
+        CatalogDbContext db,
+        IIntegrationEventPublisher publisher,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         if (await db.Cards.AnyAsync(cancellationToken))
         {
@@ -37,6 +44,7 @@ public static class CatalogSeed
             {
                 card.Value.ClearDomainEvents();
                 db.Cards.Add(card.Value);
+                publisher.Publish(CardIntegrationEvents.Registered(card.Value, now));
             }
         }
 
