@@ -19,6 +19,9 @@ public enum PaymentStatus
 {
     Approved = 1,
     Declined = 2,
+
+    /// <summary>Aprovado e depois estornado, porque o pedido foi cancelado (compensação da saga, ADR 0016).</summary>
+    Refunded = 3,
 }
 
 public static class PaymentMethods
@@ -132,6 +135,38 @@ public sealed class OrderPayment : AggregateRoot<PaymentId>
 
     public DateTimeOffset ProcessedAt { get; private set; }
 
+    public DateTimeOffset? RefundedAt { get; private set; }
+
+    /// <summary>
+    /// O pedido foi cancelado antes de o Payment receber o pedido de cobrança (a saga desistiu por timeout). Fica
+    /// registrado como recusado, para a cobrança atrasada não acontecer.
+    /// </summary>
+    public static OrderPayment VoidBeforeCharge(Guid orderId, Guid customerId, DateTimeOffset now)
+    {
+        if (orderId == Guid.Empty)
+        {
+            throw new ArgumentException("O pagamento precisa do pedido.", nameof(orderId));
+        }
+
+        return new OrderPayment(PaymentId.New(), orderId, customerId, Money.Zero(), PaymentMethod.Card, now).Decline(PaymentErrors.OrderCancelled);
+    }
+
+    /// <summary>
+    /// Estorna a cobrança aprovada de um pedido cancelado. Falso se não havia o que estornar (recusado ou já estornado).
+    /// O gateway simulado estorna na hora.
+    /// </summary>
+    public bool Refund(DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Approved)
+        {
+            return false;
+        }
+
+        Status = PaymentStatus.Refunded;
+        RefundedAt = now;
+        return true;
+    }
+
     /// <summary>
     /// Processa o pedido de cobrança. Pedido inválido (valor, moeda ou forma) não vira exceção nem dead-letter: vira
     /// pagamento recusado, para a saga receber resposta e cancelar o pedido.
@@ -208,6 +243,12 @@ public static class PaymentErrors
 
     public static readonly Error LimitExceeded =
         Error.Failure("Payment.LimitExceeded", $"Pagamento com cartão acima de {SimulatedGateway.CardLimit} não é aceito.");
+
+    public static readonly Error OrderCancelled =
+        Error.Failure("Payment.OrderCancelled", "O pedido foi cancelado antes da cobrança.");
+
+    public static readonly Error Refunded =
+        Error.Failure("Payment.Refunded", "A cobrança foi estornada porque o pedido foi cancelado.");
 
     public static readonly Error CardTokenRequired =
         Error.Failure("Payment.CardTokenRequired", "Pagamento com cartão sem o token do cartão.");

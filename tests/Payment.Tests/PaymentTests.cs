@@ -212,5 +212,53 @@ public class PaymentTests
             Assert.Equal(PaymentErrors.NotFound, other.Error);
             Assert.True(admin.IsSuccess);
         }
+
+        private RefundPaymentHandler Refund() => new(_payments, _inbox, _publisher, _unitOfWork, _clock);
+
+        [Fact]
+        public async Task Refund_PedidoCanceladoDepoisDeCobrado_EstornaUmaVez()
+        {
+            var payment = OrderPayment.Process(Order, Customer, 100m, "BRL", "pix", null, Now);
+            _payments.FindByOrderAsync(Order, Arg.Any<CancellationToken>()).Returns(payment);
+
+            await Refund().Handle(new RefundPaymentCommand(Guid.CreateVersion7(), Order, Customer), TestContext.Current.CancellationToken);
+            await Refund().Handle(new RefundPaymentCommand(Guid.CreateVersion7(), Order, Customer), TestContext.Current.CancellationToken);
+
+            Assert.Equal((PaymentStatus.Refunded, Now), (payment.Status, payment.RefundedAt));
+            _publisher.Received(1).Publish(Arg.Is<PaymentRefunded>(e => e.OrderId == Order && e.Amount == 100m && e.CustomerId == Customer));
+        }
+
+        [Fact]
+        public async Task Refund_PagamentoRecusado_NaoEstorna()
+        {
+            _payments.FindByOrderAsync(Order, Arg.Any<CancellationToken>())
+                .Returns(OrderPayment.Process(Order, Customer, 100m, "BRL", "card", SimulatedGateway.DeclinedToken, Now));
+
+            await Refund().Handle(new RefundPaymentCommand(Guid.CreateVersion7(), Order, Customer), TestContext.Current.CancellationToken);
+
+            _publisher.DidNotReceiveWithAnyArgs().Publish(default!);
+        }
+
+        [Fact]
+        public async Task Refund_CanceladoAntesDaCobranca_BarraACobrancaAtrasada()
+        {
+            await Refund().Handle(new RefundPaymentCommand(Guid.CreateVersion7(), Order, Customer), TestContext.Current.CancellationToken);
+
+            var voided = (OrderPayment)_payments.ReceivedCalls().Single(call => call.GetMethodInfo().Name == nameof(IPaymentRepository.Add)).GetArguments()[0]!;
+            Assert.Equal((PaymentStatus.Declined, "Payment.OrderCancelled"), (voided.Status, voided.DeclineReason));
+
+            _payments.FindByOrderAsync(Order, Arg.Any<CancellationToken>()).Returns(voided);
+            await Handler().Handle(Command(), TestContext.Current.CancellationToken);
+            _publisher.Received(1).Publish(Arg.Is<PaymentFailed>(e => e.Reason == "Payment.OrderCancelled"));
+        }
+
+        [Fact]
+        public void Outcome_Estornado_RespondeFalha()
+        {
+            var payment = OrderPayment.Process(Order, Customer, 100m, "BRL", "pix", null, Now);
+            payment.Refund(Now);
+
+            Assert.Equal("Payment.Refunded", Assert.IsType<PaymentFailed>(PaymentIntegrationEvents.Outcome(payment, Now)).Reason);
+        }
     }
 }

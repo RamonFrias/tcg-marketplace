@@ -144,7 +144,20 @@ public static class PaymentIntegrationEvents
                 occurredAt,
                 payment.OrderId,
                 payment.Id.Value,
-                payment.DeclineReason!,
-                payment.DeclineMessage ?? string.Empty);
+                payment.Status == PaymentStatus.Refunded ? PaymentErrors.Refunded.Code : payment.DeclineReason!,
+                payment.Status == PaymentStatus.Refunded ? PaymentErrors.Refunded.Message : payment.DeclineMessage ?? string.Empty);
+    }
+
+    public static PaymentRefunded Refunded(OrderPayment payment, DateTimeOffset occurredAt)
+    {
+        ArgumentNullException.ThrowIfNull(payment);
+        return new PaymentRefunded(
+            Guid.CreateVersion7(occurredAt),
+            occurredAt,
+            payment.OrderId,
+            payment.Id.Value,
+            payment.CustomerId,
+            payment.Amount.Amount,
+            payment.Amount.Currency);
     }
 }

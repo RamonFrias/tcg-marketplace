@@ -27,6 +27,19 @@ public sealed record PaymentApproved(
     string Method,
     string AuthorizationCode) : IIntegrationEvent;
 
+/// <summary>
+/// A cobrança aprovada foi estornada porque o pedido foi cancelado (compensação da saga, ADR 0016). O Notification avisa
+/// o cliente.
+/// </summary>
+public sealed record PaymentRefunded(
+    Guid EventId,
+    DateTimeOffset OccurredAt,
+    Guid OrderId,
+    Guid PaymentId,
+    Guid CustomerId,
+    decimal Amount,
+    string Currency) : IIntegrationEvent;
+
 /// <summary>O pagamento do pedido foi recusado. <see cref="Reason"/> é o código (ex.: Payment.CardDeclined).</summary>
 public sealed record PaymentFailed(
     Guid EventId,

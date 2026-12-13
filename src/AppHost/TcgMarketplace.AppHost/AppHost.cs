@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var selected = (builder.Configuration["AppHost:Services"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment"];
+string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment", "ordering"];
 var unknown = selected.Except(knownServices, StringComparer.OrdinalIgnoreCase).ToArray();
 if (unknown.Length > 0)
 {
@@ -37,25 +37,35 @@ listingUpdated.AddServiceBusSubscription("listing-updated-search", "search");
 listingUpdated.AddServiceBusSubscription("listing-updated-cart", "cart");
 
 // Checkout (ADR 0014): o Cart publica; o Ordering consome.
-messaging.AddServiceBusTopic("checkout-requested");
+messaging.AddServiceBusTopic("checkout-requested")
+    .AddServiceBusSubscription("checkout-requested-ordering", "ordering");
 
 // Pagamento (ADR 0015): o Ordering pede, o Payment responde aprovado ou recusado.
 messaging.AddServiceBusTopic("payment-requested")
     .AddServiceBusSubscription("payment-requested-payment", "payment");
-messaging.AddServiceBusTopic("payment-approved");
-messaging.AddServiceBusTopic("payment-failed");
+messaging.AddServiceBusTopic("payment-approved")
+    .AddServiceBusSubscription("payment-approved-ordering", "ordering");
+messaging.AddServiceBusTopic("payment-failed")
+    .AddServiceBusSubscription("payment-failed-ordering", "ordering");
 
 // Reserva de estoque (ADR 0016): o Ordering pede, o Inventory reserva tudo ou nada por 20 minutos.
 messaging.AddServiceBusTopic("stock-reservation-requested")
     .AddServiceBusSubscription("stock-reservation-requested-inventory", "inventory");
-messaging.AddServiceBusTopic("stock-reserved");
-messaging.AddServiceBusTopic("stock-reservation-rejected");
+messaging.AddServiceBusTopic("stock-reserved")
+    .AddServiceBusSubscription("stock-reserved-ordering", "ordering");
+messaging.AddServiceBusTopic("stock-reservation-rejected")
+    .AddServiceBusSubscription("stock-reservation-rejected-ordering", "ordering");
 
 // Fim da saga: o Inventory efetiva ou devolve a reserva (Cart, Shipping e Notification assinam nos PRs deles).
 var orderConfirmed = messaging.AddServiceBusTopic("order-confirmed");
 orderConfirmed.AddServiceBusSubscription("order-confirmed-inventory", "inventory");
+orderConfirmed.AddServiceBusSubscription("order-confirmed-cart", "cart");
 var orderCancelled = messaging.AddServiceBusTopic("order-cancelled");
 orderCancelled.AddServiceBusSubscription("order-cancelled-inventory", "inventory");
+orderCancelled.AddServiceBusSubscription("order-cancelled-cart", "cart");
+// Compensação: o Payment estorna a cobrança de um pedido cancelado depois de cobrado.
+orderCancelled.AddServiceBusSubscription("order-cancelled-payment", "payment");
+messaging.AddServiceBusTopic("payment-refunded");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
@@ -155,9 +165,19 @@ var payment = !Runs("payment") ? null : builder.AddAzureFunctionsProject("paymen
     .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
+// Ordering: pedido e saga do checkout com Durable Functions (ADR 0016). O estado da orquestração fica no Azurite.
+var orderingDb = postgres.AddDatabase("orderingdb");
+var ordering = !Runs("ordering") ? null : builder.AddAzureFunctionsProject("ordering-functions", "../../services/Ordering/Ordering.Functions/Ordering.Functions.csproj")
+    .WithReference(orderingDb)
+    .WaitFor(orderingDb)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .WithHostStorage(storage);
+
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints();
-foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment })
+foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment, ordering })
 {
     if (service is not null)
     {
