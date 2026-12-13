@@ -60,7 +60,7 @@ Ordering ──OrderConfirmed | OrderCancelled──▶ Inventory (efetiva ou de
                                                Shipping (cria envios), Notification (avisa o cliente)
 ```
 
-Cada contrato nasce no PR do serviço que o publica.
+Cada contrato nasce no PR do primeiro serviço que o usa (o Payment, por exemplo, traz o `PaymentRequested` que o Ordering vai publicar).
 
 ## Alternativas consideradas
 
