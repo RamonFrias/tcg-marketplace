@@ -24,11 +24,12 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 **Fase 1 · Vitrine** completa: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010), **Search** (busca de cards no OpenSearch, ADR 0011) e a **importação de cards** da Scryfall e da pokemontcg.io (ADR 0012).
 
-**Fase 2 · Compra** em andamento, um PR por serviço. Pronto: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013).
+**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013) e **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014).
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|
 | Identity | `POST /api/identity/users` (papel `customer` ou `seller`) · `POST /api/identity/tokens` (login) · `GET /api/identity/me` · `GET /api/identity/health` |
+| Cart | `GET /api/cart` · `PUT /api/cart/items/{listingId}` (`{ quantity }`) · `DELETE /api/cart/items/{listingId}` · `POST /api/cart/checkout` (`{ paymentMethod, cardToken? }`, com `card` ou `pix`; 202) · `GET /api/cart/health`. Sempre o carrinho do usuário do token |
 | Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `POST /api/catalog/admin/imports/{game}/{set}` (Magic pela Scryfall, Pokemon pela pokemontcg.io; 202) · `GET /api/catalog/admin/imports/{id}` · `GET /api/catalog/health` |
 | Store | `POST /api/store/shops` · `GET /api/store/shops/{id}` · `GET /api/store/shops/by-slug/{slug}` · `GET /api/store/shops?state=&city=&name=&page=&pageSize=` · `GET /api/store/health` |
 | Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health` |
