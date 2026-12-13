@@ -49,6 +49,8 @@ public sealed class ProcessPaymentHandler(
 
         if (command.OrderId == Guid.Empty)
         {
+            // Única entrada inválida que vai para a dead-letter: sem o pedido não há a quem responder (ADR 0015).
+            // Repetir o pedido de cobrança devolve o resultado gravado, mesmo que o pedido novo traga outros dados.
             return Result.Failure(Error.Validation("Payment.OrderRequired", "PaymentRequested sem o id do pedido."));
         }
 
@@ -69,6 +71,10 @@ public sealed class ProcessPaymentHandler(
 
         publisher.Publish(PaymentIntegrationEvents.Outcome(payment, now));
         inbox.MarkProcessed(command.MessageId, Consumer);
+
+        // Duas entregas ao mesmo tempo: a segunda esbarra no índice único (pedido) ou na chave do Inbox e lança
+        // DuplicateKeyException. A exceção sobe de propósito: a mensagem volta para a fila e, na reentrega, cai no
+        // Inbox ou no pagamento já gravado, que é republicado sem cobrar de novo.
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

@@ -2,6 +2,7 @@ using BuildingBlocks.Application;
 using BuildingBlocks.Contracts;
 using BuildingBlocks.Contracts.Payment;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Payment.Application.UseCases.Payments;
 using Payment.Domain.Payments;
 
@@ -56,16 +57,39 @@ public class PaymentTests
     }
 
     [Theory]
-    [InlineData(0, "BRL", "card")]
-    [InlineData(-1, "BRL", "card")]
-    [InlineData(10, "USD", "card")]
-    [InlineData(10, "BRL", "boleto")]
-    public void Process_PedidoInvalido_RecusaEmVezDeLancar(decimal amount, string currency, string method)
+    [InlineData(0, "BRL", "card", "Payment.InvalidAmount")]
+    [InlineData(-1, "BRL", "card", "Payment.InvalidAmount")]
+    [InlineData(10, "USD", "card", "Payment.InvalidAmount")]
+    [InlineData(10, "BRL", "boleto", "Payment.InvalidMethod")]
+    public void Process_PedidoInvalido_RecusaEmVezDeLancar(decimal amount, string currency, string method, string reason)
     {
         var payment = Process(amount: amount, currency: currency, method: method);
 
-        Assert.Equal(PaymentStatus.Declined, payment.Status);
-        Assert.Contains(payment.DeclineReason, new[] { "Payment.InvalidAmount", "Payment.InvalidMethod" });
+        Assert.Equal((PaymentStatus.Declined, reason), (payment.Status, payment.DeclineReason));
+    }
+
+    [Fact]
+    public void Process_SemCliente_Recusa()
+    {
+        var payment = OrderPayment.Process(Order, Guid.Empty, 100m, "BRL", "pix", null, Now);
+
+        Assert.Equal((PaymentStatus.Declined, "Payment.InvalidCustomer"), (payment.Status, payment.DeclineReason));
+    }
+
+    [Fact]
+    public void Process_DoisPagamentos_CodigosDeAutorizacaoDiferentes()
+    {
+        var codes = Enumerable.Range(0, 50).Select(_ => Process().AuthorizationCode).ToHashSet();
+
+        Assert.Equal(50, codes.Count);
+    }
+
+    [Fact]
+    public void Outcome_NaoLevaOTokenDoCartao()
+    {
+        var json = IntegrationEventJson.Serialize(PaymentIntegrationEvents.Outcome(Process(token: "tok_segredo_123"), Now));
+
+        Assert.DoesNotContain("tok_segredo_123", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -130,6 +154,39 @@ public class PaymentTests
 
             _payments.DidNotReceiveWithAnyArgs().Add(default!);
             _publisher.Received(1).Publish(Arg.Is<PaymentFailed>(e => e.PaymentId == existing.Id.Value));
+        }
+
+        [Fact]
+        public async Task ProcessPayment_ColisaoNoBanco_DeixaAExcecaoSubirParaReentregar()
+        {
+            _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+                .ThrowsAsync(new DuplicateKeyException("x", new InvalidOperationException()));
+
+            await Assert.ThrowsAsync<DuplicateKeyException>(() => Handler().Handle(Command(), TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
+        public async Task ProcessPayment_ReentregaDepoisDaColisao_RepublicaSemCobrar()
+        {
+            var command = Command();
+            var winner = OrderPayment.Process(Order, Customer, 100m, "BRL", "card", "tok_ok", Now);
+            _payments.FindByOrderAsync(Order, Arg.Any<CancellationToken>()).Returns(winner);
+
+            var result = await Handler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            _payments.DidNotReceiveWithAnyArgs().Add(default!);
+            _publisher.Received(1).Publish(Arg.Is<PaymentApproved>(e => e.PaymentId == winner.Id.Value));
+            _inbox.Received(1).MarkProcessed(command.MessageId, ProcessPaymentHandler.Consumer);
+        }
+
+        [Fact]
+        public async Task GetPaymentByOrder_PedidoSemPagamento_NaoEncontrado()
+        {
+            var result = await new GetPaymentByOrderHandler(_payments)
+                .Handle(new GetPaymentByOrderQuery(Order, new Actor(Customer, false)), TestContext.Current.CancellationToken);
+
+            Assert.Equal(PaymentErrors.NotFound, result.Error);
         }
 
         [Fact]

@@ -34,7 +34,11 @@ previsível de testar a recusa.
 
 - **Pedido inválido vira recusa, não dead-letter.** Valor zero, negativo ou fora de reais e forma desconhecida geram
   pagamento **recusado** com o motivo. Assim a saga recebe resposta e cancela o pedido, em vez de esperar até o timeout.
-  Só falta de id do pedido vai para a dead-letter, porque sem ele não há a quem responder.
+  O mesmo vale para pedido sem cliente. Só falta de id do pedido vai para a dead-letter, porque sem ele não há a quem
+  responder.
+- **O resultado é do pedido, não da mensagem.** Um segundo pedido de cobrança com outros dados (valor ou token
+  corrigidos) recebe o resultado já gravado. Cada republicação tem `EventId` novo, então a saga trata a resposta pelo
+  estado do pedido (só a primeira resposta muda o pedido), não pelo `EventId`.
 - **Consulta:** `GET /api/payment/payments/by-order/{orderId}` mostra estado, valor, autorização ou motivo. Só o
   cliente do pedido (ou admin) vê; para os outros a resposta é 404, para não revelar que o pedido existe.
 - Nada de número de cartão em lugar nenhum: o "cartão" é só um token opaco, que o Payment nem guarda.

@@ -67,7 +67,8 @@ public static class SimulatedGateway
     public static GatewayDecision Decide(PaymentMethod method, Money amount, string? cardToken, Guid paymentId)
     {
         ArgumentNullException.ThrowIfNull(amount);
-        var code = paymentId.ToString("N")[..8].ToUpperInvariant();
+        // O fim do GUID v7 é aleatório; o começo é o relógio e se repete entre pagamentos do mesmo minuto.
+        var code = paymentId.ToString("N")[^8..].ToUpperInvariant();
 
         if (method == PaymentMethod.Pix)
         {
@@ -160,6 +161,12 @@ public sealed class OrderPayment : AggregateRoot<PaymentId>
             validMethod ? parsedMethod : PaymentMethod.Card,
             now);
 
+        if (customerId == Guid.Empty)
+        {
+            // Sem cliente, ninguém além do admin enxergaria a cobrança: recusa e a saga cancela o pedido.
+            return payment.Decline(PaymentErrors.InvalidCustomer);
+        }
+
         if (!validMethod)
         {
             return payment.Decline(PaymentErrors.InvalidMethod);
@@ -207,6 +214,9 @@ public static class PaymentErrors
 
     public static readonly Error InvalidMethod =
         Error.Failure("Payment.InvalidMethod", "Forma de pagamento inválida: use card ou pix.");
+
+    public static readonly Error InvalidCustomer =
+        Error.Failure("Payment.InvalidCustomer", "Pedido de pagamento sem o cliente.");
 
     public static readonly Error InvalidAmount =
         Error.Failure("Payment.InvalidAmount", "Valor do pagamento inválido (precisa ser positivo e em reais).");
