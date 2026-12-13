@@ -270,6 +270,51 @@ public sealed class ShoppingCart : AggregateRoot<CartId>
         return new CheckoutSnapshot(checkoutId, method, method == PaymentMethod.Card ? token : null, lines, shipping, total);
     }
 
+    /// <summary>
+    /// Pedido confirmado (OrderConfirmed): tira do carrinho as ofertas compradas e encerra o checkout aberto, se for o
+    /// deste pedido. Falso se não havia nada a mudar (evento repetido ou de um checkout antigo sem itens em comum).
+    /// </summary>
+    public bool CompleteCheckout(Guid orderId, IReadOnlyCollection<Guid> purchasedListingIds, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(purchasedListingIds);
+        var removed = _items.RemoveAll(item => purchasedListingIds.Contains(item.ListingId));
+        var closed = ClosePendingCheckout(orderId);
+        if (removed == 0 && !closed)
+        {
+            return false;
+        }
+
+        Touch(now);
+        return true;
+    }
+
+    /// <summary>Pedido cancelado (OrderCancelled): destrava o carrinho, que fica como estava, para o cliente tentar de novo.</summary>
+    public bool ReleaseCheckout(Guid orderId, DateTimeOffset now)
+    {
+        if (!ClosePendingCheckout(orderId))
+        {
+            return false;
+        }
+
+        Touch(now);
+        return true;
+    }
+
+    private bool ClosePendingCheckout(Guid orderId)
+    {
+        if (PendingCheckoutId != orderId)
+        {
+            // Outro checkout já foi aberto depois que a trava deste venceu: não é este que encerra.
+            return false;
+        }
+
+        PendingCheckoutId = null;
+        PendingCheckoutAt = null;
+        PendingCheckoutKey = null;
+        PendingCheckoutTotal = null;
+        return true;
+    }
+
     private void Touch(DateTimeOffset now)
     {
         UpdatedAt = now;
