@@ -209,6 +209,44 @@ namespace Cart.Infrastructure.Persistence.Migrations
                     b.ToTable("listings", "cart");
                 });
 
+            modelBuilder.Entity("Cart.Domain.Shipping.CartShopRate", b =>
+                {
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shop_id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Fee", "Cart.Domain.Shipping.CartShopRate.Fee#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("fee_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character(3)")
+                                .HasColumnName("fee_currency")
+                                .IsFixedLength();
+                        });
+
+                    b.HasKey("ShopId")
+                        .HasName("pk_shop_rates");
+
+                    b.ToTable("shop_rates", "cart");
+                });
+
             modelBuilder.Entity("Cart.Domain.Carts.ShoppingCart", b =>
                 {
                     b.OwnsMany("Cart.Domain.Carts.CartItem", "Items", b1 =>

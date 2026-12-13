@@ -2,9 +2,11 @@ using Azure.Messaging.ServiceBus;
 using BuildingBlocks.Application;
 using BuildingBlocks.Contracts.Inventory;
 using BuildingBlocks.Contracts.Ordering;
+using BuildingBlocks.Contracts.Shipping;
 using BuildingBlocks.Functions;
 using Cart.Application.UseCases.Carts;
 using Cart.Application.UseCases.Listings;
+using Cart.Application.UseCases.Shipping;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -15,9 +17,23 @@ public sealed class CartConsumers(
     ICommandHandler<ApplyListingUpdateCommand> applyListing,
     ICommandHandler<CompleteCheckoutCommand> completeCheckout,
     ICommandHandler<ReleaseCheckoutCommand> releaseCheckout,
+    ICommandHandler<ApplyShippingRateCommand> applyShippingRate,
     ILogger<CartConsumers> logger)
 {
     private const string Subscription = "cart";
+
+    [Function("CartShippingRateChangedConsumer")]
+    public Task OnShippingRateChanged(
+        [ServiceBusTrigger("shipping-rate-changed", Subscription, Connection = "messaging", AutoCompleteMessages = false)]
+        ServiceBusReceivedMessage message,
+        ServiceBusMessageActions actions,
+        CancellationToken cancellationToken) =>
+        IntegrationEventConsumer.HandleAsync<ShippingRateChanged>(
+            message,
+            actions,
+            logger,
+            (rate, ct) => applyShippingRate.Handle(new ApplyShippingRateCommand(rate.ShopId, rate.Fee, rate.Currency, rate.Revision), ct),
+            cancellationToken);
 
     [Function("CartOrderConfirmedConsumer")]
     public Task OnOrderConfirmed(

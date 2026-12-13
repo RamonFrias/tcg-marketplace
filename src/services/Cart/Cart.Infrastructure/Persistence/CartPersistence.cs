@@ -3,6 +3,7 @@ using BuildingBlocks.Messaging;
 using Cart.Application.Abstractions;
 using Cart.Domain.Carts;
 using Cart.Domain.Listings;
+using Cart.Domain.Shipping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Npgsql;
@@ -16,6 +17,8 @@ public sealed class CartDbContext(DbContextOptions<CartDbContext> options) : DbC
     public DbSet<ShoppingCart> Carts => Set<ShoppingCart>();
 
     public DbSet<CartListing> Listings => Set<CartListing>();
+
+    public DbSet<CartShopRate> ShopRates => Set<CartShopRate>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -76,6 +79,20 @@ public sealed class CartDbContext(DbContextOptions<CartDbContext> options) : DbC
             listing.Property(l => l.Revision).IsConcurrencyToken();
         });
 
+        // Cópia do frete das lojas (ADR 0017), com a mesma proteção por revisão.
+        modelBuilder.Entity<CartShopRate>(rate =>
+        {
+            rate.ToTable("shop_rates");
+            rate.HasKey(r => r.ShopId);
+            rate.Property(r => r.ShopId).ValueGeneratedNever();
+            rate.ComplexProperty(r => r.Fee, fee =>
+            {
+                fee.Property(money => money.Amount).HasColumnName("fee_amount").HasPrecision(12, 2);
+                fee.Property(money => money.Currency).HasColumnName("fee_currency").HasMaxLength(3).IsFixedLength();
+            });
+            rate.Property(r => r.Revision).IsConcurrencyToken();
+        });
+
         modelBuilder.ApplyInbox();
         modelBuilder.ApplyOutbox();
     }
@@ -87,6 +104,26 @@ internal sealed class CartRepository(CartDbContext db) : ICartRepository
         db.Carts.FirstOrDefaultAsync(cart => cart.Id == new CartId(customerId), cancellationToken);
 
     public void Add(ShoppingCart cart) => db.Carts.Add(cart);
+}
+
+internal sealed class CartShopRateRepository(CartDbContext db) : ICartShopRateRepository
+{
+    public Task<CartShopRate?> FindAsync(Guid shopId, CancellationToken cancellationToken) =>
+        db.ShopRates.FirstOrDefaultAsync(rate => rate.ShopId == shopId, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, CartShopRate>> FindManyAsync(IReadOnlyCollection<Guid> shopIds, CancellationToken cancellationToken)
+    {
+        if (shopIds.Count == 0)
+        {
+            return new Dictionary<Guid, CartShopRate>();
+        }
+
+        return await db.ShopRates.AsNoTracking()
+            .Where(rate => shopIds.Contains(rate.ShopId))
+            .ToDictionaryAsync(rate => rate.ShopId, cancellationToken);
+    }
+
+    public void Add(CartShopRate rate) => db.ShopRates.Add(rate);
 }
 
 internal sealed class CartListingRepository(CartDbContext db) : ICartListingRepository

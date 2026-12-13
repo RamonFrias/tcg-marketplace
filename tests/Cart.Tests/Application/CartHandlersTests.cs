@@ -17,6 +17,7 @@ public class CartHandlersTests
     private readonly ICartRepository _carts = Substitute.For<ICartRepository>();
     private readonly InMemoryListings _listings = new();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly ICartShopRateRepository _rates = CartTests.NoRates();
     private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly Guid _customer = Guid.CreateVersion7();
@@ -103,7 +104,7 @@ public class CartHandlersTests
     [Fact]
     public async Task GetCart_SemCarrinho_DevolveVazio()
     {
-        var handler = new GetCartHandler(_carts, _listings, _clock);
+        var handler = new GetCartHandler(_carts, _listings, _rates, _clock);
 
         var result = await handler.Handle(new GetCartQuery(_customer), TestContext.Current.CancellationToken);
 
@@ -121,7 +122,7 @@ public class CartHandlersTests
         cart.SetItem(available, 3, _clock.GetUtcNow());
         cart.SetItem(gone, 1, _clock.GetUtcNow());
         _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
-        var handler = new GetCartHandler(_carts, _listings, _clock);
+        var handler = new GetCartHandler(_carts, _listings, _rates, _clock);
 
         var response = (await handler.Handle(new GetCartQuery(_customer), TestContext.Current.CancellationToken)).Value;
 
@@ -139,7 +140,7 @@ public class CartHandlersTests
         var cart = ShoppingCart.Create(_customer, _clock.GetUtcNow());
         cart.SetItem(listing, 2, _clock.GetUtcNow());
         _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
 
         var result = await handler.Handle(new CheckoutCommand("card", "tok_ok", _customer, "c@tcg.test"), TestContext.Current.CancellationToken);
 
@@ -165,7 +166,7 @@ public class CartHandlersTests
         var cart = ShoppingCart.Create(_customer, _clock.GetUtcNow());
         cart.SetItem(listing, 1, _clock.GetUtcNow());
         _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
         var command = new CheckoutCommand("pix", null, _customer, "c@tcg.test", "chave-1");
 
         var first = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -182,7 +183,7 @@ public class CartHandlersTests
     [Fact]
     public async Task Checkout_SemCarrinho_Vazio()
     {
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
 
         var result = await handler.Handle(new CheckoutCommand("pix", null, _customer, "c@tcg.test"), TestContext.Current.CancellationToken);
 
