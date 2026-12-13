@@ -5,6 +5,13 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
+  <!-- Correções de segurança em dependências transitivas: com o pinning transitivo, a versão daqui vale para quem
+       puxa o pacote. Tirar quando os pacotes que o trazem já dependerem da versão corrigida. -->
+  <ItemGroup Label="Segurança (transitivas)">
+    <!-- GHSA-jhxf-6qff-p2jg / CVE-2026-128145 (negação de serviço): corrigido na 10.0.16. Vem pelo Azure Functions Worker. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- Aspire 17: AppHost com Microsoft.NET.Sdk e pacotes explícitos (Aspire.AppHost.Sdk está obsoleto). -->
   <ItemGroup Label="Aspire (AppHost)">
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />

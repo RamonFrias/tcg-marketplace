@@ -47,12 +47,12 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
 | Saga do checkout | Orquestração com Durable Functions | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
-| Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0010](0010-servico-inventory-e-primeiros-eventos.md), [0011](0011-servico-search-com-opensearch.md) | Outbox, Inbox e concorrência otimista implantados no Inventory (ADR 0010); a concorrência passou do xmin para a revisão da oferta e o CQRS no Search entrou com o ADR 0011. |
+| Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0010](0010-servico-inventory-e-primeiros-eventos.md), [0011](0011-servico-search-com-opensearch.md) | Outbox, Inbox e concorrência otimista implantados no Inventory (ADR 0010); a concorrência passou do xmin para a revisão da oferta e o CQRS no Search entrou com o ADR 0011. Idempotency-Key no checkout do Cart (ADR 0014). |
 | Quando reservar o estoque | Só no checkout |  |  |
 | Tempo de expiração da reserva | 20 minutos |  |  |
 | Pagamento | Gateway simulado |  |  |
 | Métodos de pagamento simulados | Cartão; Pix |  |  |
-| Cálculo de frete | Tabela fixa por loja |  |  |
+| Cálculo de frete | Tabela fixa por loja | [0014](0014-servico-cart-e-checkout.md) | Até o Shipping existir, R$ 15,00 por loja (um subpedido por loja). |
 | Notificações locais | Só log / tabela |  |  |
 
 ## E. GitHub e processo

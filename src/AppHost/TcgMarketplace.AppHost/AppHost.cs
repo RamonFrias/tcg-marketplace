@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var selected = (builder.Configuration["AppHost:Services"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-string[] knownServices = ["identity", "catalog", "store", "inventory", "search"];
+string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart"];
 var unknown = selected.Except(knownServices, StringComparer.OrdinalIgnoreCase).ToArray();
 if (unknown.Length > 0)
 {
@@ -32,8 +32,12 @@ cardRegistered.AddServiceBusSubscription("card-registered-inventory", "inventory
 cardRegistered.AddServiceBusSubscription("card-registered-search", "search");
 messaging.AddServiceBusTopic("shop-registered")
     .AddServiceBusSubscription("shop-registered-inventory", "inventory");
-messaging.AddServiceBusTopic("listing-updated")
-    .AddServiceBusSubscription("listing-updated-search", "search");
+var listingUpdated = messaging.AddServiceBusTopic("listing-updated");
+listingUpdated.AddServiceBusSubscription("listing-updated-search", "search");
+listingUpdated.AddServiceBusSubscription("listing-updated-cart", "cart");
+
+// Checkout (ADR 0014): o Cart publica; o Ordering consome.
+messaging.AddServiceBusTopic("checkout-requested");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
@@ -113,9 +117,19 @@ var search = !Runs("search") ? null : builder.AddAzureFunctionsProject("search-f
     .WaitFor(opensearch!)
     .WithHostStorage(storage);
 
+// Cart: carrinho do cliente com a cópia das ofertas (ListingUpdated) e o checkout pelo Outbox (ADR 0014).
+var cartDb = postgres.AddDatabase("cartdb");
+var cart = !Runs("cart") ? null : builder.AddAzureFunctionsProject("cart-functions", "../../services/Cart/Cart.Functions/Cart.Functions.csproj")
+    .WithReference(cartDb)
+    .WaitFor(cartDb)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .WithHostStorage(storage);
+
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints();
-foreach (var service in new[] { identity, catalog, store, inventory, search })
+foreach (var service in new[] { identity, catalog, store, inventory, search, cart })
 {
     if (service is not null)
     {

@@ -43,6 +43,12 @@
     <Project Path="src/services/Store/Store.Functions/Store.Functions.csproj" />
     <Project Path="src/services/Store/Store.Infrastructure/Store.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Cart/">
+    <Project Path="src/services/Cart/Cart.Application/Cart.Application.csproj" />
+    <Project Path="src/services/Cart/Cart.Domain/Cart.Domain.csproj" />
+    <Project Path="src/services/Cart/Cart.Functions/Cart.Functions.csproj" />
+    <Project Path="src/services/Cart/Cart.Infrastructure/Cart.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
@@ -50,5 +56,6 @@
     <Project Path="tests/Search.Tests/Search.Tests.csproj" />
     <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="tests/Store.Tests/Store.Tests.csproj" />
+    <Project Path="tests/Cart.Tests/Cart.Tests.csproj" />
   </Folder>
 </Solution>
