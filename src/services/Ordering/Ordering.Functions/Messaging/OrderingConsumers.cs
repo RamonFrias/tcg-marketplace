@@ -121,7 +121,7 @@ public sealed class OrderingConsumers(
 }
 
 /// <summary>Inicia a saga e repassa respostas, sem duplicar nada.</summary>
-internal static class SagaStarter
+public static class SagaStarter
 {
     public static async Task StartAsync(DurableTaskClient client, CheckoutSagaInput input, CancellationToken cancellationToken)
     {
@@ -131,14 +131,17 @@ internal static class SagaStarter
             return;
         }
 
-        // Duas entregas ao mesmo tempo podem passar pela checagem: a segunda falha ao criar a mesma instância, a
-        // mensagem volta para a fila e, na reentrega, encontra a instância criada.
-        await client.ScheduleNewOrchestrationInstanceAsync(CheckoutSaga.Name, input, new StartOrchestrationOptions(instanceId), cancellationToken);
+        // Duas entregas ao mesmo tempo podem passar pela checagem. Com a deduplicação em todos os estados, a segunda
+        // não substitui a instância (nem uma já terminada): falha, a mensagem volta para a fila e, na reentrega, a
+        // checagem acima encontra a instância.
+        var options = new StartOrchestrationOptions(instanceId).WithDedupeStatuses(Enum.GetValues<OrchestrationRuntimeStatus>());
+        await client.ScheduleNewOrchestrationInstanceAsync(CheckoutSaga.Name, input, options, cancellationToken);
     }
 
     /// <summary>
     /// Repassa a resposta à saga. Se a saga já terminou (resposta atrasada ou repetida), não há a quem repassar e a
-    /// mensagem é dada como tratada: o pedido já tem o seu final.
+    /// mensagem é dada como tratada: o pedido já tem o seu final. Uma aprovação atrasada de pedido cancelado é
+    /// estornada pelo Payment, que também recebe o OrderCancelled.
     /// </summary>
     public static async Task<Result> RaiseAsync(DurableTaskClient client, Guid orderId, string eventName, object reply, CancellationToken cancellationToken)
     {

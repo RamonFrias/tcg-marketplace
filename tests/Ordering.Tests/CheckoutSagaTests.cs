@@ -122,6 +122,32 @@ public class CheckoutSagaTests
     }
 
     [Fact]
+    public async Task Run_ConfirmacaoFalhaDepoisDeAprovado_CancelaParaOPaymentEstornar()
+    {
+        Stock(Reserved);
+        Payment(new PaymentReply(true, Guid.CreateVersion7(), "AUTH-1", null, null));
+        _context.CallActivityAsync<bool>(Arg.Is<TaskName>(name => name.Name == CheckoutActivities.Confirm), Arg.Any<object?>(), Arg.Any<TaskOptions?>())
+            .ThrowsAsync(new TaskFailedException(CheckoutActivities.Confirm, 1, new TaskFailureDetails("InvalidOperationException", "banco fora", null, null, null)));
+
+        var result = await CheckoutSaga.RunAsync(_context);
+
+        Assert.Equal("cancelled:Ordering.SagaFailed", result);
+        Called(CheckoutActivities.Cancel, value => value is CancelInput { Reason: "Ordering.SagaFailed" });
+    }
+
+    [Fact]
+    public async Task Run_EsperaDoEstoque_UsaORelogioDoOrquestrador()
+    {
+        Stock(Reserved);
+        Payment(new PaymentReply(true, Guid.CreateVersion7(), "AUTH-1", null, null));
+
+        await CheckoutSaga.RunAsync(_context);
+
+        await _context.Received(1).CreateTimer(Now.Add(CheckoutSaga.ReservationTimeout), Arg.Is<CancellationToken>(token => token.IsCancellationRequested));
+        await _context.Received(1).CreateTimer(Now.Add(CheckoutSaga.PaymentTimeout), Arg.Is<CancellationToken>(token => token.IsCancellationRequested));
+    }
+
+    [Fact]
     public void InstanceId_DeterministicoPeloPedido() =>
         Assert.Equal($"checkout-{_order}", CheckoutSaga.InstanceId(_order));
 }

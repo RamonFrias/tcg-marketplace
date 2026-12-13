@@ -4,7 +4,10 @@ using Ordering.Domain.Orders;
 
 namespace Ordering.Functions.Sagas.Checkout;
 
-/// <summary>Entrada da orquestração. O token do cartão só vive aqui (histórico do Durable), nunca no banco do pedido.</summary>
+/// <summary>
+/// Entrada da orquestração. O token do cartão não fica na tabela do pedido; passa pelo histórico do Durable e pelo Outbox
+/// do PaymentRequested (ADR 0016).
+/// </summary>
 public sealed record CheckoutSagaInput(Guid OrderId, string? CardToken);
 
 /// <summary>Resposta do Inventory, repassada pelo consumidor do Ordering.</summary>
@@ -52,8 +55,9 @@ public static class CheckoutSaga
         }
         catch (TaskFailedException)
         {
-            // Uma activity esgotou as tentativas: cancela para o estoque voltar e o carrinho destravar. Se o
-            // cancelamento também falhar, a orquestração termina com falha e o pedido fica pendente (aparece no dashboard).
+            // Uma activity esgotou as tentativas: cancela para o estoque voltar e o carrinho destravar; se já houve
+            // cobrança, o Payment estorna ao receber o OrderCancelled. Se o cancelamento também falhar, a orquestração
+            // termina com falha e o pedido fica pendente (aparece no dashboard).
             return await CancelAsync(context, input.OrderId, "Ordering.SagaFailed", "O checkout falhou por um erro interno.");
         }
     }
@@ -108,7 +112,7 @@ public static class CheckoutSaga
         var reply = context.WaitForExternalEvent<T>(eventName, cancel.Token);
         var timer = context.CreateTimer(context.CurrentUtcDateTime.Add(timeout), cancel.Token);
         var winner = await Task.WhenAny(reply, timer);
-        await cancel.CancelAsync();
+        cancel.Cancel();
         return winner == reply ? await reply : null;
     }
 }

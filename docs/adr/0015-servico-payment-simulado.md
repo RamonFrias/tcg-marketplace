@@ -57,4 +57,4 @@ previsível de testar a recusa.
 - **Mais fácil:** testar aprovação e recusa da saga só trocando o token; repetir pedido de cobrança é seguro.
 - **Mais difícil:** nada de autorização e captura em duas etapas, estorno ou Pix pendente (o QR code que o cliente paga
   depois). O simulado responde na hora.
-- **A fazer:** estorno, se o pedido puder ser cancelado depois de pago; Pix com confirmação assíncrona.
+- **A fazer:** Pix com confirmação assíncrona. O estorno de pedido cancelado depois de cobrado entrou com a saga (ADR 0016).

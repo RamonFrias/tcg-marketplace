@@ -1,5 +1,6 @@
 using Azure.Messaging.ServiceBus;
 using BuildingBlocks.Application;
+using BuildingBlocks.Contracts.Ordering;
 using BuildingBlocks.Contracts.Payment;
 using BuildingBlocks.Functions;
 using Microsoft.Azure.Functions.Worker;
@@ -8,9 +9,10 @@ using Payment.Application.UseCases.Payments;
 
 namespace Payment.Functions.Messaging;
 
-/// <summary>Consumidor do PaymentRequested do Ordering, na subscription "payment".</summary>
+/// <summary>Consumidores do PaymentRequested e do OrderCancelled do Ordering, na subscription "payment".</summary>
 public sealed class PaymentConsumers(
     ICommandHandler<ProcessPaymentCommand> processPayment,
+    ICommandHandler<RefundPaymentCommand> refundPayment,
     ILogger<PaymentConsumers> logger)
 {
     [Function("PaymentRequestedConsumer")]
@@ -33,5 +35,18 @@ public sealed class PaymentConsumers(
                     request.Method,
                     request.CardToken),
                 ct),
+            cancellationToken);
+
+    [Function("PaymentOrderCancelledConsumer")]
+    public Task OnOrderCancelled(
+        [ServiceBusTrigger("order-cancelled", "payment", Connection = "messaging", AutoCompleteMessages = false)]
+        ServiceBusReceivedMessage message,
+        ServiceBusMessageActions actions,
+        CancellationToken cancellationToken) =>
+        IntegrationEventConsumer.HandleAsync<OrderCancelled>(
+            message,
+            actions,
+            logger,
+            (order, ct) => refundPayment.Handle(new RefundPaymentCommand(order.EventId, order.OrderId, order.CustomerId), ct),
             cancellationToken);
 }

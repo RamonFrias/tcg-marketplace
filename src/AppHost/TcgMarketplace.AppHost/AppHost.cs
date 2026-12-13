@@ -63,6 +63,9 @@ orderConfirmed.AddServiceBusSubscription("order-confirmed-cart", "cart");
 var orderCancelled = messaging.AddServiceBusTopic("order-cancelled");
 orderCancelled.AddServiceBusSubscription("order-cancelled-inventory", "inventory");
 orderCancelled.AddServiceBusSubscription("order-cancelled-cart", "cart");
+// Compensação: o Payment estorna a cobrança de um pedido cancelado depois de cobrado.
+orderCancelled.AddServiceBusSubscription("order-cancelled-payment", "payment");
+messaging.AddServiceBusTopic("payment-refunded");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")

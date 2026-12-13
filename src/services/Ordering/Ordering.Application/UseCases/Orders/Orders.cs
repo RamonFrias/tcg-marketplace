@@ -25,7 +25,10 @@ public sealed record RequestStockReservationCommand(Guid OrderId) : ICommand;
 /// <summary>O Inventory reservou: registra o prazo da reserva.</summary>
 public sealed record RecordStockReservedCommand(Guid OrderId, DateTimeOffset ExpiresAt) : ICommand;
 
-/// <summary>Passo 2 da saga: pedir a cobrança. O token do cartão só passa por aqui; o pedido não o guarda.</summary>
+/// <summary>
+/// Passo 2 da saga: pedir a cobrança. O token do cartão não fica na tabela do pedido, mas vai no PaymentRequested e, por
+/// isso, no Outbox (ADR 0016).
+/// </summary>
 public sealed record RequestPaymentCommand(Guid OrderId, string? CardToken) : ICommand;
 
 /// <summary>Pagamento aprovado: confirma o pedido e publica OrderConfirmed.</summary>

@@ -272,7 +272,8 @@ public sealed class ShoppingCart : AggregateRoot<CartId>
 
     /// <summary>
     /// Pedido confirmado (OrderConfirmed): tira do carrinho as ofertas compradas e encerra o checkout aberto, se for o
-    /// deste pedido. Falso se não havia nada a mudar (evento repetido ou de um checkout antigo sem itens em comum).
+    /// deste pedido. A compra é real mesmo quando o checkout é antigo (a trava venceu e o cliente abriu outro): as ofertas
+    /// compradas saem do carrinho e a trava do checkout novo fica. Falso se não havia nada a mudar.
     /// </summary>
     public bool CompleteCheckout(Guid orderId, IReadOnlyCollection<Guid> purchasedListingIds, DateTimeOffset now)
     {
