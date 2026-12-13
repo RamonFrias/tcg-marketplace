@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var selected = (builder.Configuration["AppHost:Services"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart"];
+string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment"];
 var unknown = selected.Except(knownServices, StringComparer.OrdinalIgnoreCase).ToArray();
 if (unknown.Length > 0)
 {
@@ -38,6 +38,12 @@ listingUpdated.AddServiceBusSubscription("listing-updated-cart", "cart");
 
 // Checkout (ADR 0014): o Cart publica; o Ordering consome.
 messaging.AddServiceBusTopic("checkout-requested");
+
+// Pagamento (ADR 0015): o Ordering pede, o Payment responde aprovado ou recusado.
+messaging.AddServiceBusTopic("payment-requested")
+    .AddServiceBusSubscription("payment-requested-payment", "payment");
+messaging.AddServiceBusTopic("payment-approved");
+messaging.AddServiceBusTopic("payment-failed");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
@@ -127,9 +133,19 @@ var cart = !Runs("cart") ? null : builder.AddAzureFunctionsProject("cart-functio
     .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
+// Payment: gateway simulado (cartão por token e Pix), uma cobrança por pedido (ADR 0015).
+var paymentDb = postgres.AddDatabase("paymentdb");
+var payment = !Runs("payment") ? null : builder.AddAzureFunctionsProject("payment-functions", "../../services/Payment/Payment.Functions/Payment.Functions.csproj")
+    .WithReference(paymentDb)
+    .WaitFor(paymentDb)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .WithHostStorage(storage);
+
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints();
-foreach (var service in new[] { identity, catalog, store, inventory, search, cart })
+foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment })
 {
     if (service is not null)
     {
