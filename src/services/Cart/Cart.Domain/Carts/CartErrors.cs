@@ -34,6 +34,9 @@ public static class CartErrors
     public static readonly Error IdempotencyKeyTooLong =
         Error.Validation("Cart.IdempotencyKeyTooLong", $"O header Idempotency-Key aceita até {ShoppingCart.MaxIdempotencyKeyLength} caracteres.");
 
+    public static readonly Error ConcurrentChange =
+        Error.Conflict("Cart.ConcurrentChange", "O carrinho mudou em outra requisição ao mesmo tempo; leia de novo e repita.");
+
     public static readonly Error InvalidListing =
         Error.Validation("Cart.InvalidListing", "Oferta recebida sem os dados mínimos (ids, preço positivo, revisão).");
 

@@ -128,8 +128,7 @@ public sealed class SetCartItemHandler(
             return result;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        return await CartSaves.SaveAsync(unitOfWork, cancellationToken);
     }
 }
 
@@ -155,12 +154,32 @@ public sealed class RemoveCartItemHandler(
             return result;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        return await CartSaves.SaveAsync(unitOfWork, cancellationToken);
     }
 }
 
 public sealed record CheckoutResponse(Guid CheckoutId, decimal Total, string Currency);
+
+/// <summary>
+/// Gravação do carrinho com concorrência otimista (a revisão do carrinho é o token). Duas requisições do mesmo cliente ao
+/// mesmo tempo, ou o primeiro item de um carrinho que ainda não existe enviado duas vezes, colidem no banco: a segunda
+/// recebe 409 e repete.
+/// </summary>
+internal static class CartSaves
+{
+    public static async Task<Result> SaveAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (Exception ex) when (ex is ConcurrencyConflictException or DuplicateKeyException)
+        {
+            return Result.Failure(CartErrors.ConcurrentChange);
+        }
+    }
+}
 
 /// <summary>
 /// Fecha o carrinho e publica CheckoutRequested (Outbox, no mesmo SaveChanges da trava do carrinho). O id devolvido é o
@@ -226,7 +245,14 @@ public sealed class CheckoutHandler(
         }
 
         publisher.Publish(CartIntegrationEvents.CheckoutRequested(checkout.Value, command.CustomerId, command.CustomerEmail, now));
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        var saved = await CartSaves.SaveAsync(unitOfWork, cancellationToken);
+        if (saved.IsFailure)
+        {
+            // Outra requisição mudou o carrinho (ex.: o mesmo checkout repetido ao mesmo tempo): nada foi gravado nem
+            // publicado. Repetir com a mesma Idempotency-Key devolve o checkout que venceu.
+            return saved.Error;
+        }
+
         return new CheckoutResponse(checkout.Value.CheckoutId, checkout.Value.Total.Amount, checkout.Value.Total.Currency);
     }
 }

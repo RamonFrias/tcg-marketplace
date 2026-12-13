@@ -46,6 +46,8 @@ public sealed class ApplyListingUpdateHandler(
             clock.GetUtcNow());
         if (incoming.IsFailure)
         {
+            // O Inventory só aceita preço positivo em reais (Listing.ValidatePrice): um evento assim é bug de contrato e vai
+            // para a dead-letter, onde aparece no dashboard. A cópia fica na última revisão válida.
             return Result.Failure(incoming.Error);
         }
 

@@ -44,6 +44,9 @@ precisa de compensação, o que pede uma saga (próximo ADR).
   - **Idempotency-Key**: o checkout aceita o header `Idempotency-Key`. Repetir o POST com a mesma chave enquanto o
     checkout está em andamento devolve **o mesmo checkout** (202, mesmo id), sem publicar de novo. Assim o cliente pode
     repetir com segurança depois de um timeout de rede. Chave diferente, ou sem chave, continua dando 409.
+    A chave identifica o pedido: o corpo da repetição não é comparado, e a chave só vale enquanto a trava está viva.
+  - Duas requisições do mesmo cliente ao mesmo tempo colidem na revisão do carrinho (concorrência otimista): a
+    segunda recebe 409 `Cart.ConcurrentChange` e repete.
   - O pedido confirmado esvazia o carrinho; o cancelado só destrava. Os dois consumidores entram com o Ordering.
   - Se nada responder em **30 min**, a trava vence sozinha, para um pedido perdido não prender o carrinho para sempre.
 - **Pagamento simulado** (o Payment entra num PR próprio): `card` exige um `cardToken`, um token falso e **nunca o

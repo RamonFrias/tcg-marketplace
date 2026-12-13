@@ -22,7 +22,8 @@ public sealed class CartItem
 
     public Guid ListingId { get; private set; }
 
-    public Guid ShopId { get; private set; }
+    /// <summary>Loja da oferta na última vez que o item mudou (a fonte da verdade é a cópia da oferta).</summary>
+    public Guid ShopId { get; internal set; }
 
     public int Quantity { get; internal set; }
 
@@ -165,6 +166,7 @@ public sealed class ShoppingCart : AggregateRoot<CartId>
         else
         {
             existing.Quantity = quantity;
+            existing.ShopId = listing.ShopId;
         }
 
         Touch(now);
