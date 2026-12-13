@@ -63,7 +63,10 @@ public sealed class Listing : AggregateRoot<ListingId>
 
     public Money Price { get; private set; }
 
-    /// <summary>Unidades disponíveis. Zero mantém a oferta cadastrada, mas esgotada.</summary>
+    /// <summary>
+    /// Unidades disponíveis para venda, sem as que estão reservadas em checkouts abertos (ADR 0016). Zero mantém a oferta
+    /// cadastrada, mas esgotada. O lojista define este número; uma reserva devolvida soma por cima dele.
+    /// </summary>
     public int Quantity { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -162,6 +165,7 @@ public sealed class Listing : AggregateRoot<ListingId>
         return Result.Success();
     }
 
+    /// <summary>Define o disponível. Unidades reservadas não entram na conta: se o pedido for cancelado, elas voltam.</summary>
     public Result ChangeQuantity(int quantity, DateTimeOffset now)
     {
         if (quantity is < 0 or > MaxQuantity)

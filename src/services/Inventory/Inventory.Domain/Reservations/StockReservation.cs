@@ -153,6 +153,12 @@ public static class ReservationErrors
     public static readonly Error OrderCancelled =
         Error.Conflict("Inventory.OrderCancelled", "O pedido foi cancelado antes de o estoque ser reservado.");
 
+    public static readonly Error ReservationNotFound =
+        Error.NotFound("Inventory.ReservationNotFound", "O pedido foi confirmado sem reserva de estoque.");
+
+    public static readonly Error ReservationRejected =
+        Error.Conflict("Inventory.ReservationRejected", "O pedido foi confirmado com a reserva de estoque recusada.");
+
     public static readonly Error ReservationReleased =
         Error.Conflict("Inventory.ReservationReleased", "A reserva do pedido venceu ou foi devolvida.");
 

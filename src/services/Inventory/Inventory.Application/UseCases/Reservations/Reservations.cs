@@ -150,12 +150,19 @@ public sealed class CommitReservationHandler(
             return Result.Success();
         }
 
+        // Confirmar sem reserva ativa não deveria acontecer (a saga só confirma depois de StockReserved e antes do
+        // vencimento). Se acontecer, o estoque pode ter ido para outro cliente: a dead-letter deixa o caso visível.
         var reservation = await reservations.FindAsync(command.OrderId, cancellationToken);
-        if (reservation is not null && !reservation.Commit(clock.GetUtcNow()) && reservation.Status != ReservationStatus.Committed)
+        if (reservation is null)
         {
-            // Pedido confirmado com a reserva já devolvida (venceu antes): o estoque pode ter ido para outro cliente.
-            // A saga não deveria deixar isso acontecer (confirma antes do vencimento); a dead-letter deixa o caso visível.
-            return Result.Failure(ReservationErrors.ReservationReleased);
+            return Result.Failure(ReservationErrors.ReservationNotFound);
+        }
+
+        if (!reservation.Commit(clock.GetUtcNow()) && reservation.Status != ReservationStatus.Committed)
+        {
+            return Result.Failure(reservation.Status == ReservationStatus.Rejected
+                ? ReservationErrors.ReservationRejected
+                : ReservationErrors.ReservationReleased);
         }
 
         inbox.MarkProcessed(command.MessageId, Consumer);
@@ -273,14 +280,17 @@ public static class ReservationIntegrationEvents
         ArgumentNullException.ThrowIfNull(reservation);
         var eventId = Guid.CreateVersion7(now);
 
-        if (reservation.Status is ReservationStatus.Active or ReservationStatus.Committed)
+        // Ativa mas vencida (o timer ainda não passou): responder "reservado" com prazo no passado enganaria a saga.
+        var alive = reservation.Status == ReservationStatus.Committed
+            || (reservation.Status == ReservationStatus.Active && !reservation.IsExpired(now));
+        if (alive)
         {
             return new StockReserved(eventId, now, reservation.OrderId, reservation.ExpiresAt);
         }
 
-        var error = reservation.Status == ReservationStatus.Released
-            ? ReservationErrors.ReservationReleased
-            : ReservationErrors.Describe(reservation.RejectionReason);
+        var error = reservation.Status == ReservationStatus.Rejected
+            ? ReservationErrors.Describe(reservation.RejectionReason)
+            : ReservationErrors.ReservationReleased;
         return new StockReservationRejected(eventId, now, reservation.OrderId, error.Code, error.Message, culprits ?? []);
     }
 }

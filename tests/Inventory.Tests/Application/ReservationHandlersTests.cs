@@ -204,6 +204,86 @@ public class ReservationHandlersTests
     }
 
     [Fact]
+    public async Task Commit_SemReserva_FalhaParaADeadLetter()
+    {
+        var result = await Commit().Handle(new CommitReservationCommand(Guid.CreateVersion7(), _order), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ReservationErrors.ReservationNotFound, result.Error);
+    }
+
+    [Fact]
+    public async Task Commit_ReservaRecusada_FalhaParaADeadLetter()
+    {
+        _reservations.FindAsync(_order, Arg.Any<CancellationToken>())
+            .Returns(StockReservation.Reject(_order, ReservationErrors.InsufficientStock, Now));
+
+        var result = await Commit().Handle(new CommitReservationCommand(Guid.CreateVersion7(), _order), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ReservationErrors.ReservationRejected, result.Error);
+    }
+
+    [Fact]
+    public async Task Commit_JaEfetivada_NaoFalha()
+    {
+        var reservation = ActiveOnA(2, Now);
+        reservation.Commit(Now);
+        _reservations.FindAsync(_order, Arg.Any<CancellationToken>()).Returns(reservation);
+
+        var result = await Commit().Handle(new CommitReservationCommand(Guid.CreateVersion7(), _order), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Release_ReservaJaFechada_NaoDevolveDeNovo()
+    {
+        var committed = ActiveOnA(2, Now);
+        committed.Commit(Now);
+        _reservations.FindAsync(_order, Arg.Any<CancellationToken>()).Returns(committed);
+
+        await Release().Handle(new ReleaseReservationCommand(Guid.CreateVersion7(), _order), TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, _a.Quantity);
+        Assert.Null(Added());
+        _publisher.DidNotReceive().Publish(Arg.Any<ListingUpdated>());
+    }
+
+    [Fact]
+    public async Task Release_ColisaoNoBanco_ExcecaoSobeParaReentregar()
+    {
+        _reservations.FindAsync(_order, Arg.Any<CancellationToken>()).Returns(ActiveOnA(2, Now));
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ConcurrencyConflictException("x", new InvalidOperationException()));
+
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
+            Release().Handle(new ReleaseReservationCommand(Guid.CreateVersion7(), _order), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Expire_SemVencidas_NaoSalva()
+    {
+        _reservations.FindExpiredAsync(Now, ExpireReservationsHandler.BatchSize, Arg.Any<CancellationToken>()).Returns([]);
+
+        var result = await Expire().Handle(new ExpireReservationsCommand(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Outcome_EfetivadaVencidaEDevolvida()
+    {
+        var committed = ActiveOnA(1, Now);
+        committed.Commit(Now);
+        var released = ActiveOnA(1, Now);
+        released.Release(Now);
+
+        Assert.IsType<StockReserved>(ReservationIntegrationEvents.Outcome(committed, Now.AddHours(1)));
+        Assert.Equal("Inventory.ReservationReleased", Assert.IsType<StockReservationRejected>(ReservationIntegrationEvents.Outcome(ActiveOnA(1, Now), Now.AddMinutes(20))).Reason);
+        Assert.Equal("Inventory.ReservationReleased", Assert.IsType<StockReservationRejected>(ReservationIntegrationEvents.Outcome(released, Now)).Reason);
+    }
+
+    [Fact]
     public async Task Release_Ativa_DevolveOEstoque()
     {
         _a.Reserve(2, Now);

@@ -38,6 +38,9 @@ Os prazos somam 7 minutos, bem abaixo dos 20 da reserva: o pedido é confirmado 
   A recusa diz quais ofertas causaram o problema.
 - **Reservar tira do disponível.** A oferta publica `ListingUpdated` com a quantidade nova, então Cart e Search mostram
   só o que sobra para os outros clientes. Devolver põe de volta (com o teto de estoque da oferta).
+  - O estoque que o lojista edita é o **disponível**, sem as unidades reservadas. Exemplo: o físico é 5, há 3
+    reservadas e ele grava 5. Se o pedido for cancelado, as 3 voltam e a oferta fica com 8. A regra está no domínio.
+    Uma coluna própria de "reservado" resolve isso, se virar problema.
 - **Fim da reserva:**
   - `OrderConfirmed` efetiva a reserva (a saída é definitiva);
   - `OrderCancelled` devolve o estoque;
@@ -45,7 +48,8 @@ Os prazos somam 7 minutos, bem abaixo dos 20 da reserva: o pedido é confirmado 
 - **Corridas:**
   - Cancelamento antes da reserva (a saga desistiu por timeout e o pedido de reserva chegou depois): o Inventory
     registra a reserva como recusada (`Inventory.OrderCancelled`). O pedido atrasado recebe recusa e não tira estoque.
-  - Confirmação de uma reserva já devolvida não deveria acontecer (os prazos acima garantem). Se acontecer, a mensagem
+  - Confirmação sem reserva ativa (inexistente, recusada ou devolvida) não deveria acontecer (os prazos acima
+    garantem). Se acontecer, a mensagem
     vai para a dead-letter para aparecer no dashboard, porque o estoque pode ter ido para outro cliente.
   - O timer e o cancelamento fechando a mesma reserva colidem na revisão dela (concorrência otimista). O consumidor
     devolve a mensagem para a fila; o timer tenta de novo no minuto seguinte.
@@ -55,7 +59,9 @@ Os prazos somam 7 minutos, bem abaixo dos 20 da reserva: o pedido é confirmado 
 
 - Todo consumidor usa o Inbox (mensagem repetida não faz nada).
 - Além disso, **a resposta é do pedido, não da mensagem**. Um segundo pedido de reserva ou de cobrança do mesmo pedido
-  recebe outra vez o resultado já gravado, com `EventId` novo. Por isso a saga trata cada resposta pelo estado do
+  recebe outra vez o resultado já gravado, com `EventId` novo. A recusa repetida traz o mesmo motivo, mas sem a lista das
+  ofertas culpadas, que só a primeira resposta leva. Uma reserva ativa que já passou do prazo responde como devolvida.
+  Por isso a saga trata cada resposta pelo estado do
   pedido: só a primeira resposta de cada passo muda o pedido; as outras são ignoradas.
 
 ## Alternativas consideradas
@@ -73,4 +79,10 @@ Os prazos somam 7 minutos, bem abaixo dos 20 da reserva: o pedido é confirmado 
 - **Mais fácil:** o estoque nunca fica negativo; o pedido sempre termina; repetir qualquer mensagem é seguro.
 - **Mais difícil:** o disponível cai durante o checkout e volta se o pedido for cancelado, então o carrinho de outro
   cliente pode mostrar "sem estoque" por alguns minutos.
-- **A fazer:** cancelamento depois de confirmado (estorno e devolução de estoque); alertas na dead-letter.
+- **A fazer:**
+  - cancelamento depois de confirmado (estorno e devolução de estoque) e estorno do pagamento aprovado depois do
+    timeout;
+  - alertas na dead-letter;
+  - limpeza das reservas fechadas (hoje fica uma linha por pedido, para sempre);
+  - endereço de entrega: nenhum serviço tem endereço hoje, então `OrderConfirmed` não leva. O Shipping cria o envio por
+    pedido e loja, e o endereço entra numa versão nova do contrato (`OrderConfirmedV2`).
