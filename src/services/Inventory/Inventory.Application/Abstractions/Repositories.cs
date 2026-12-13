@@ -2,6 +2,7 @@ using BuildingBlocks.Application;
 using Inventory.Application.UseCases.Listings;
 using Inventory.Domain.Listings;
 using Inventory.Domain.References;
+using Inventory.Domain.Reservations;
 
 namespace Inventory.Application.Abstractions;
 
@@ -10,10 +11,24 @@ public interface IListingRepository
 {
     Task<Listing?> GetByIdAsync(ListingId id, CancellationToken cancellationToken);
 
+    /// <summary>As ofertas encontradas, por id (as que não existem ficam de fora).</summary>
+    Task<IReadOnlyDictionary<Guid, Listing>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>A loja já oferta este card com a mesma condição, idioma, foil e edição?</summary>
     Task<bool> VariantExistsAsync(Listing listing, CancellationToken cancellationToken);
 
     void Add(Listing listing);
+}
+
+/// <summary>Reservas de estoque do checkout (uma por pedido).</summary>
+public interface IStockReservationRepository
+{
+    Task<StockReservation?> FindAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>Reservas ativas com o prazo vencido, das mais antigas para as mais novas.</summary>
+    Task<IReadOnlyList<StockReservation>> FindExpiredAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
+
+    void Add(StockReservation reservation);
 }
 
 /// <summary>Lojas e cards que o Inventory conhece pelos eventos do Store e do Catalog.</summary>

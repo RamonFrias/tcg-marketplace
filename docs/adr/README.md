@@ -22,3 +22,4 @@ As decisões de produto e de stack (as 37 do brainstorm) estão em [decisoes.md]
 | [0013](0013-identity-jwt-e-papeis.md) | Serviço Identity: JWT próprio, papéis e dono do recurso | Aceito | 2026-12-05 |
 | [0014](0014-servico-cart-e-checkout.md) | Serviço Cart e o início do checkout | Aceito | 2026-12-05 |
 | [0015](0015-servico-payment-simulado.md) | Serviço Payment com gateway simulado | Aceito | 2026-12-13 |
+| [0016](0016-saga-do-checkout.md) | Saga do checkout: reserva de estoque, pagamento e confirmação do pedido | Aceito | 2026-12-13 |

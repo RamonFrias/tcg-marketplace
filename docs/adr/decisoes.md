@@ -46,10 +46,10 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 
 | Tema | Decisão | ADR | Observação |
 |---|---|---|---|
-| Saga do checkout | Orquestração com Durable Functions | [0004](0004-mensageria-com-service-bus-e-outbox.md) |  |
+| Saga do checkout | Orquestração com Durable Functions | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0016](0016-saga-do-checkout.md) | Reserva (2 min) e pagamento (5 min) com timeout; recusa ou timeout cancela o pedido. |
 | Padrões que vamos adotar | Outbox; Consumidores idempotentes + Idempotency-Key; Concorrência otimista no estoque; Reserva de estoque com TTL; CQRS no Search; Dead-letter + reprocessamento; Correlation id + OpenTelemetry; Contratos de eventos versionados | [0004](0004-mensageria-com-service-bus-e-outbox.md), [0010](0010-servico-inventory-e-primeiros-eventos.md), [0011](0011-servico-search-com-opensearch.md) | Outbox, Inbox e concorrência otimista implantados no Inventory (ADR 0010); a concorrência passou do xmin para a revisão da oferta e o CQRS no Search entrou com o ADR 0011. Idempotency-Key no checkout do Cart (ADR 0014). |
-| Quando reservar o estoque | Só no checkout |  |  |
-| Tempo de expiração da reserva | 20 minutos |  |  |
+| Quando reservar o estoque | Só no checkout | [0016](0016-saga-do-checkout.md) | Tudo ou nada, conferindo preço e disponível; reservar tira do disponível. |
+| Tempo de expiração da reserva | 20 minutos | [0016](0016-saga-do-checkout.md) | Timer a cada minuto devolve as vencidas. |
 | Pagamento | Gateway simulado | [0015](0015-servico-payment-simulado.md) | Só por evento; uma cobrança por pedido; recusa previsível pelo token do cartão. |
 | Métodos de pagamento simulados | Cartão; Pix | [0015](0015-servico-payment-simulado.md) | Cartão é um token opaco (`tok_recusado`, `tok_sem_saldo` recusam); Pix aprova na hora. |
 | Cálculo de frete | Tabela fixa por loja | [0014](0014-servico-cart-e-checkout.md) | Até o Shipping existir, R$ 15,00 por loja (um subpedido por loja). |

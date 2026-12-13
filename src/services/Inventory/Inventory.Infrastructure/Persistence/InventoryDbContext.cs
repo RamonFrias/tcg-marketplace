@@ -2,6 +2,7 @@ using BuildingBlocks.Application;
 using BuildingBlocks.Messaging;
 using Inventory.Domain.Listings;
 using Inventory.Domain.References;
+using Inventory.Domain.Reservations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -16,6 +17,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<KnownShop> KnownShops => Set<KnownShop>();
 
     public DbSet<KnownCard> KnownCards => Set<KnownCard>();
+
+    public DbSet<StockReservation> StockReservations => Set<StockReservation>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
