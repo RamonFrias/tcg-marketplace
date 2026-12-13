@@ -7,6 +7,7 @@ using Cart.Application.UseCases.Carts;
 using Cart.Application.UseCases.Listings;
 using Cart.Domain.Carts;
 using Cart.Domain.Listings;
+using Cart.Domain.Shipping;
 using Cart.Tests.Domain;
 using NSubstitute;
 
@@ -17,6 +18,7 @@ public class CartHandlersTests
     private readonly ICartRepository _carts = Substitute.For<ICartRepository>();
     private readonly InMemoryListings _listings = new();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly ICartShopRateRepository _rates = CartTests.NoRates();
     private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly Guid _customer = Guid.CreateVersion7();
@@ -103,7 +105,7 @@ public class CartHandlersTests
     [Fact]
     public async Task GetCart_SemCarrinho_DevolveVazio()
     {
-        var handler = new GetCartHandler(_carts, _listings, _clock);
+        var handler = new GetCartHandler(_carts, _listings, _rates, _clock);
 
         var result = await handler.Handle(new GetCartQuery(_customer), TestContext.Current.CancellationToken);
 
@@ -121,7 +123,7 @@ public class CartHandlersTests
         cart.SetItem(available, 3, _clock.GetUtcNow());
         cart.SetItem(gone, 1, _clock.GetUtcNow());
         _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
-        var handler = new GetCartHandler(_carts, _listings, _clock);
+        var handler = new GetCartHandler(_carts, _listings, _rates, _clock);
 
         var response = (await handler.Handle(new GetCartQuery(_customer), TestContext.Current.CancellationToken)).Value;
 
@@ -139,7 +141,7 @@ public class CartHandlersTests
         var cart = ShoppingCart.Create(_customer, _clock.GetUtcNow());
         cart.SetItem(listing, 2, _clock.GetUtcNow());
         _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
 
         var result = await handler.Handle(new CheckoutCommand("card", "tok_ok", _customer, "c@tcg.test"), TestContext.Current.CancellationToken);
 
@@ -158,6 +160,51 @@ public class CartHandlersTests
         Assert.Equal(result.Value.CheckoutId, cart.PendingCheckoutId);
     }
 
+    private void ShopRates(params (Guid Shop, decimal Fee)[] rates)
+    {
+        var now = _clock.GetUtcNow();
+        var copies = rates.ToDictionary(r => r.Shop, r => CartShopRate.Create(r.Shop, r.Fee, "BRL", 1, now).Value);
+        _rates.FindManyAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(copies);
+    }
+
+    private ShoppingCart CartWithTwoShops(Guid free, Guid custom)
+    {
+        var cart = ShoppingCart.Create(_customer, _clock.GetUtcNow());
+        cart.SetItem(_listings.With(CartTests.Listing(shopId: free, price: 10m)), 1, _clock.GetUtcNow());
+        cart.SetItem(_listings.With(CartTests.Listing(shopId: custom, price: 20m)), 1, _clock.GetUtcNow());
+        _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
+        return cart;
+    }
+
+    [Fact]
+    public async Task GetCart_LojaComFreteProprio_UsaACopia()
+    {
+        var (free, custom) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        CartWithTwoShops(free, custom);
+        ShopRates((free, 0m), (custom, 9.9m));
+
+        var response = (await new GetCartHandler(_carts, _listings, _rates, _clock).Handle(new GetCartQuery(_customer), TestContext.Current.CancellationToken)).Value;
+
+        Assert.Equal(0m, response.Shops.Single(s => s.ShopId == free).Shipping);
+        Assert.Equal(9.9m, response.Shops.Single(s => s.ShopId == custom).Shipping);
+        Assert.Equal(39.9m, response.Total);
+    }
+
+    [Fact]
+    public async Task Checkout_LojaComFreteProprio_FechaComACopia()
+    {
+        var (free, custom) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        CartWithTwoShops(free, custom);
+        ShopRates((free, 0m), (custom, 9.9m));
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
+
+        var result = await handler.Handle(new CheckoutCommand("pix", null, _customer, "c@tcg.test"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(39.9m, result.Value.Total);
+        _publisher.Received(1).Publish(Arg.Is<CheckoutRequested>(e =>
+            e.Shipping.Single(s => s.ShopId == free).Fee == 0m && e.Shipping.Single(s => s.ShopId == custom).Fee == 9.9m));
+    }
+
     [Fact]
     public async Task Checkout_MesmaIdempotencyKey_DevolveOMesmoCheckoutSemPublicarDeNovo()
     {
@@ -165,7 +212,7 @@ public class CartHandlersTests
         var cart = ShoppingCart.Create(_customer, _clock.GetUtcNow());
         cart.SetItem(listing, 1, _clock.GetUtcNow());
         _carts.FindAsync(_customer, Arg.Any<CancellationToken>()).Returns(cart);
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
         var command = new CheckoutCommand("pix", null, _customer, "c@tcg.test", "chave-1");
 
         var first = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -182,7 +229,7 @@ public class CartHandlersTests
     [Fact]
     public async Task Checkout_SemCarrinho_Vazio()
     {
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
 
         var result = await handler.Handle(new CheckoutCommand("pix", null, _customer, "c@tcg.test"), TestContext.Current.CancellationToken);
 

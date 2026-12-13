@@ -1,6 +1,9 @@
 using BuildingBlocks.SharedKernel;
+using Cart.Application.Abstractions;
 using Cart.Domain.Carts;
 using Cart.Domain.Listings;
+using Cart.Domain.Shipping;
+using NSubstitute;
 
 namespace Cart.Tests.Domain;
 
@@ -10,6 +13,15 @@ public class CartTests
 
     internal static CartListing Listing(Guid? id = null, Guid? shopId = null, decimal price = 10m, int quantity = 5, int revision = 1) =>
         CartListing.Create(id ?? Guid.CreateVersion7(), shopId ?? Guid.CreateVersion7(), Guid.CreateVersion7(), "nm", "pt", false, null, price, "BRL", quantity, revision, Now).Value;
+
+    /// <summary>Nenhuma loja com frete próprio: vale o padrão.</summary>
+    internal static ICartShopRateRepository NoRates()
+    {
+        var rates = Substitute.For<ICartShopRateRepository>();
+        rates.FindManyAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CartShopRate>());
+        return rates;
+    }
 
     private static ShoppingCart NewCart() => ShoppingCart.Create(Guid.CreateVersion7(), Now);
 

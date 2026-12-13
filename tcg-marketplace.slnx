@@ -61,6 +61,12 @@
     <Project Path="src/services/Ordering/Ordering.Functions/Ordering.Functions.csproj" />
     <Project Path="src/services/Ordering/Ordering.Infrastructure/Ordering.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Shipping/">
+    <Project Path="src/services/Shipping/Shipping.Application/Shipping.Application.csproj" />
+    <Project Path="src/services/Shipping/Shipping.Domain/Shipping.Domain.csproj" />
+    <Project Path="src/services/Shipping/Shipping.Functions/Shipping.Functions.csproj" />
+    <Project Path="src/services/Shipping/Shipping.Infrastructure/Shipping.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
@@ -71,5 +77,6 @@
     <Project Path="tests/Cart.Tests/Cart.Tests.csproj" />
     <Project Path="tests/Payment.Tests/Payment.Tests.csproj" />
     <Project Path="tests/Ordering.Tests/Ordering.Tests.csproj" />
+    <Project Path="tests/Shipping.Tests/Shipping.Tests.csproj" />
   </Folder>
 </Solution>

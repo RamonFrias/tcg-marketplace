@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var selected = (builder.Configuration["AppHost:Services"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment", "ordering"];
+string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment", "ordering", "shipping"];
 var unknown = selected.Except(knownServices, StringComparer.OrdinalIgnoreCase).ToArray();
 if (unknown.Length > 0)
 {
@@ -30,8 +30,9 @@ var messaging = builder.AddAzureServiceBus("messaging")
 var cardRegistered = messaging.AddServiceBusTopic("card-registered");
 cardRegistered.AddServiceBusSubscription("card-registered-inventory", "inventory");
 cardRegistered.AddServiceBusSubscription("card-registered-search", "search");
-messaging.AddServiceBusTopic("shop-registered")
-    .AddServiceBusSubscription("shop-registered-inventory", "inventory");
+var shopRegistered = messaging.AddServiceBusTopic("shop-registered");
+shopRegistered.AddServiceBusSubscription("shop-registered-inventory", "inventory");
+shopRegistered.AddServiceBusSubscription("shop-registered-shipping", "shipping");
 var listingUpdated = messaging.AddServiceBusTopic("listing-updated");
 listingUpdated.AddServiceBusSubscription("listing-updated-search", "search");
 listingUpdated.AddServiceBusSubscription("listing-updated-cart", "cart");
@@ -60,12 +61,18 @@ messaging.AddServiceBusTopic("stock-reservation-rejected")
 var orderConfirmed = messaging.AddServiceBusTopic("order-confirmed");
 orderConfirmed.AddServiceBusSubscription("order-confirmed-inventory", "inventory");
 orderConfirmed.AddServiceBusSubscription("order-confirmed-cart", "cart");
+orderConfirmed.AddServiceBusSubscription("order-confirmed-shipping", "shipping");
 var orderCancelled = messaging.AddServiceBusTopic("order-cancelled");
 orderCancelled.AddServiceBusSubscription("order-cancelled-inventory", "inventory");
 orderCancelled.AddServiceBusSubscription("order-cancelled-cart", "cart");
 // Compensação: o Payment estorna a cobrança de um pedido cancelado depois de cobrado.
 orderCancelled.AddServiceBusSubscription("order-cancelled-payment", "payment");
 messaging.AddServiceBusTopic("payment-refunded");
+
+// Frete e envios (ADR 0017): o Cart guarda a cópia do frete; o despacho avisa o cliente pelo Notification.
+messaging.AddServiceBusTopic("shipping-rate-changed")
+    .AddServiceBusSubscription("shipping-rate-changed-cart", "cart");
+messaging.AddServiceBusTopic("shipment-shipped");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
@@ -175,9 +182,19 @@ var ordering = !Runs("ordering") ? null : builder.AddAzureFunctionsProject("orde
     .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
+// Shipping: frete fixo por loja e um envio por loja de cada pedido confirmado (ADR 0017).
+var shippingDb = postgres.AddDatabase("shippingdb");
+var shipping = !Runs("shipping") ? null : builder.AddAzureFunctionsProject("shipping-functions", "../../services/Shipping/Shipping.Functions/Shipping.Functions.csproj")
+    .WithReference(shippingDb)
+    .WaitFor(shippingDb)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .WithHostStorage(storage);
+
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints();
-foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment, ordering })
+foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment, ordering, shipping })
 {
     if (service is not null)
     {

@@ -52,7 +52,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Tempo de expiração da reserva | 20 minutos | [0016](0016-saga-do-checkout.md) | Timer a cada minuto devolve as vencidas. |
 | Pagamento | Gateway simulado | [0015](0015-servico-payment-simulado.md) | Só por evento; uma cobrança por pedido; recusa previsível pelo token do cartão. |
 | Métodos de pagamento simulados | Cartão; Pix | [0015](0015-servico-payment-simulado.md) | Cartão é um token opaco (`tok_recusado`, `tok_sem_saldo` recusam); Pix aprova na hora. |
-| Cálculo de frete | Tabela fixa por loja | [0014](0014-servico-cart-e-checkout.md) | Até o Shipping existir, R$ 15,00 por loja (um subpedido por loja). |
+| Cálculo de frete | Tabela fixa por loja | [0014](0014-servico-cart-e-checkout.md), [0017](0017-servico-shipping-frete-fixo.md) | R$ 15,00 por padrão; o lojista define de R$ 0 a R$ 500. O Cart guarda a cópia pelo `ShippingRateChanged`. |
 | Notificações locais | Só log / tabela |  |  |
 
 ## E. GitHub e processo

@@ -3,6 +3,7 @@ using BuildingBlocks.Application;
 using BuildingBlocks.SharedKernel;
 using Cart.Application.Abstractions;
 using Cart.Application.IntegrationEvents;
+using Cart.Application.UseCases.Shipping;
 using Cart.Domain.Carts;
 using Cart.Domain.Listings;
 using FluentValidation;
@@ -40,6 +41,7 @@ public sealed record GetCartQuery(Guid CustomerId) : IQuery<CartResponse>;
 public sealed class GetCartHandler(
     ICartRepository carts,
     ICartListingRepository listings,
+    ICartShopRateRepository rates,
     TimeProvider clock) : IQueryHandler<GetCartQuery, CartResponse>
 {
     public async Task<Result<CartResponse>> Handle(GetCartQuery query, CancellationToken cancellationToken)
@@ -52,13 +54,14 @@ public sealed class GetCartHandler(
 
         var known = await listings.FindManyAsync([.. cart.Items.Select(item => item.ListingId)], cancellationToken);
         var items = cart.Items.Select(item => ToResponse(item, known.GetValueOrDefault(item.ListingId))).ToList();
+        var fees = await ShopFees.LoadAsync(rates, items.Where(item => item.Available).Select(item => item.ShopId), cancellationToken);
         var shops = items
             .Where(item => item.Available)
             .GroupBy(item => item.ShopId)
             .Select(group =>
             {
                 var subtotal = group.Sum(item => item.Total ?? 0m);
-                var shipping = ShippingFees.Default.Amount;
+                var shipping = fees(group.Key).Amount;
                 return new CartShopResponse(group.Key, subtotal, shipping, subtotal + shipping);
             })
             .ToList();
@@ -208,6 +211,7 @@ public sealed class CheckoutValidator : AbstractValidator<CheckoutCommand>
 public sealed class CheckoutHandler(
     ICartRepository carts,
     ICartListingRepository listings,
+    ICartShopRateRepository rates,
     IIntegrationEventPublisher publisher,
     IUnitOfWork unitOfWork,
     TimeProvider clock) : ICommandHandler<CheckoutCommand, CheckoutResponse>
@@ -232,9 +236,10 @@ public sealed class CheckoutHandler(
         }
 
         var known = await listings.FindManyAsync([.. cart.Items.Select(item => item.ListingId)], cancellationToken);
+        var fees = await ShopFees.LoadAsync(rates, known.Values.Select(listing => listing.ShopId), cancellationToken);
         var checkout = cart.StartCheckout(
             listingId => known.GetValueOrDefault(listingId),
-            _ => ShippingFees.Default,
+            fees,
             method,
             command.CardToken,
             now,

@@ -18,6 +18,7 @@ public class CartConcurrencyTests
     private readonly ICartRepository _carts = Substitute.For<ICartRepository>();
     private readonly ICartListingRepository _listings = Substitute.For<ICartListingRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly ICartShopRateRepository _rates = CartTests.NoRates();
     private readonly IIntegrationEventPublisher _publisher = Substitute.For<IIntegrationEventPublisher>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly Guid _customer = Guid.CreateVersion7();
@@ -77,7 +78,7 @@ public class CartConcurrencyTests
     {
         CartWithItem();
         SaveThrows(kind);
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
 
         var result = await handler.Handle(new CheckoutCommand("pix", null, _customer, "c@tcg.test", "k"), TestContext.Current.CancellationToken);
 
@@ -88,7 +89,7 @@ public class CartConcurrencyTests
     public async Task Checkout_MesmaChaveDepoisDaTravaVencer_AbreOutroCheckout()
     {
         CartWithItem();
-        var handler = new CheckoutHandler(_carts, _listings, _publisher, _unitOfWork, _clock);
+        var handler = new CheckoutHandler(_carts, _listings, _rates, _publisher, _unitOfWork, _clock);
         var command = new CheckoutCommand("pix", null, _customer, "c@tcg.test", "k");
         var first = await handler.Handle(command, TestContext.Current.CancellationToken);
 
@@ -104,7 +105,7 @@ public class CartConcurrencyTests
     {
         var cart = CartWithItem();
         cart.StartCheckout(_ => _listing, _ => ShippingFees.Default, PaymentMethod.Pix, null, Now);
-        var handler = new GetCartHandler(_carts, _listings, _clock);
+        var handler = new GetCartHandler(_carts, _listings, _rates, _clock);
 
         var response = (await handler.Handle(new GetCartQuery(_customer), TestContext.Current.CancellationToken)).Value;
 

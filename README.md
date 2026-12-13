@@ -24,7 +24,7 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 **Fase 1 · Vitrine** completa: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010), **Search** (busca de cards no OpenSearch, ADR 0011) e a **importação de cards** da Scryfall e da pokemontcg.io (ADR 0012).
 
-**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013), **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014), **Payment** (gateway simulado de cartão e Pix, ADR 0015), a **reserva de estoque** no Inventory e o **Ordering** com a saga do checkout em Durable Functions (ADR 0016).
+**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013), **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014), **Payment** (gateway simulado de cartão e Pix, ADR 0015), a **reserva de estoque** no Inventory, o **Ordering** com a saga do checkout em Durable Functions (ADR 0016) e o **Shipping** (frete fixo por loja e envios, ADR 0017).
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|
@@ -32,6 +32,7 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 | Cart | `GET /api/cart` · `PUT /api/cart/items/{listingId}` (`{ quantity }`) · `DELETE /api/cart/items/{listingId}` · `POST /api/cart/checkout` (`{ paymentMethod, cardToken? }`, com `card` ou `pix`; 202) · `GET /api/cart/health`. Sempre o carrinho do usuário do token |
 | Ordering | `GET /api/ordering/orders` (os meus) · `GET /api/ordering/orders/{id}` (só o cliente do pedido ou admin) · `GET /api/ordering/health`. O pedido nasce do `POST /api/cart/checkout`, com o mesmo id |
 | Payment | `GET /api/payment/payments/by-order/{orderId}` (só o cliente do pedido ou admin) · `GET /api/payment/health`. A cobrança entra pelo evento `PaymentRequested` da saga |
+| Shipping | `GET /api/shipping/shops/{shopId}/rate` · `PUT /api/shipping/shops/{shopId}/rate` (dono ou admin) · `GET /api/shipping/orders/{orderId}/shipments` (cliente do pedido ou admin) · `GET /api/shipping/shops/{shopId}/shipments?status=awaiting_shipment` (dono ou admin) · `POST /api/shipping/shipments/{id}/ship` (dono ou admin) · `GET /api/shipping/health`. Os envios nascem do `OrderConfirmed` |
 | Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `POST /api/catalog/admin/imports/{game}/{set}` (Magic pela Scryfall, Pokemon pela pokemontcg.io; 202) · `GET /api/catalog/admin/imports/{id}` · `GET /api/catalog/health` |
 | Store | `POST /api/store/shops` · `GET /api/store/shops/{id}` · `GET /api/store/shops/by-slug/{slug}` · `GET /api/store/shops?state=&city=&name=&page=&pageSize=` · `GET /api/store/health` |
 | Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health`. A reserva de estoque do checkout entra pelos eventos da saga (ADR 0016), sem rota |
@@ -55,7 +56,7 @@ Máquina com pouca memória? Suba só os serviços de que precisa (sem a opção
 dotnet run --project src/AppHost/TcgMarketplace.AppHost -- --AppHost:Services=identity,catalog,store,inventory
 ```
 
-O checkout de ponta a ponta precisa de `identity,store,catalog,inventory,cart,payment,ordering`. O Search fica de fora, e o OpenSearch junto.
+O checkout de ponta a ponta precisa de `identity,store,catalog,inventory,cart,payment,ordering` (mais `shipping` para os envios). O Search fica de fora, e o OpenSearch junto.
 
 **Login como admin:** a senha de `admin@tcg.local` é gerada na primeira subida e aparece no dashboard do Aspire, em **Parameters** (`identity-admin-password`). A chave do JWT (`jwt-signing-key`) também é gerada; as duas ficam no armazenamento de segredos do Aspire na sua máquina, fora do repositório.
 
