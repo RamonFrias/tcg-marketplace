@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var selected = (builder.Configuration["AppHost:Services"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment", "ordering", "shipping"];
+string[] knownServices = ["identity", "catalog", "store", "inventory", "search", "cart", "payment", "ordering", "shipping", "notification"];
 var unknown = selected.Except(knownServices, StringComparer.OrdinalIgnoreCase).ToArray();
 if (unknown.Length > 0)
 {
@@ -62,17 +62,21 @@ var orderConfirmed = messaging.AddServiceBusTopic("order-confirmed");
 orderConfirmed.AddServiceBusSubscription("order-confirmed-inventory", "inventory");
 orderConfirmed.AddServiceBusSubscription("order-confirmed-cart", "cart");
 orderConfirmed.AddServiceBusSubscription("order-confirmed-shipping", "shipping");
+orderConfirmed.AddServiceBusSubscription("order-confirmed-notification", "notification");
 var orderCancelled = messaging.AddServiceBusTopic("order-cancelled");
 orderCancelled.AddServiceBusSubscription("order-cancelled-inventory", "inventory");
 orderCancelled.AddServiceBusSubscription("order-cancelled-cart", "cart");
 // Compensação: o Payment estorna a cobrança de um pedido cancelado depois de cobrado.
 orderCancelled.AddServiceBusSubscription("order-cancelled-payment", "payment");
-messaging.AddServiceBusTopic("payment-refunded");
+orderCancelled.AddServiceBusSubscription("order-cancelled-notification", "notification");
+messaging.AddServiceBusTopic("payment-refunded")
+    .AddServiceBusSubscription("payment-refunded-notification", "notification");
 
-// Frete e envios (ADR 0017): o Cart guarda a cópia do frete; o despacho avisa o cliente pelo Notification.
+// Frete e envios (ADR 0017): o Cart guarda a cópia do frete; o despacho avisa o cliente pelo Notification (ADR 0018).
 messaging.AddServiceBusTopic("shipping-rate-changed")
     .AddServiceBusSubscription("shipping-rate-changed-cart", "cart");
-messaging.AddServiceBusTopic("shipment-shipped");
+messaging.AddServiceBusTopic("shipment-shipped")
+    .AddServiceBusSubscription("shipment-shipped-notification", "notification");
 
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
@@ -192,9 +196,19 @@ var shipping = !Runs("shipping") ? null : builder.AddAzureFunctionsProject("ship
     .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithHostStorage(storage);
 
+// Notification: avisos ao cliente sobre o pedido, numa tabela e no log (ADR 0018).
+var notificationDb = postgres.AddDatabase("notificationdb");
+var notification = !Runs("notification") ? null : builder.AddAzureFunctionsProject("notification-functions", "../../services/Notification/Notification.Functions/Notification.Functions.csproj")
+    .WithReference(notificationDb)
+    .WaitFor(notificationDb)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .WithHostStorage(storage);
+
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/TcgMarketplace.Gateway/TcgMarketplace.Gateway.csproj")
     .WithExternalHttpEndpoints();
-foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment, ordering, shipping })
+foreach (var service in new[] { identity, catalog, store, inventory, search, cart, payment, ordering, shipping, notification })
 {
     if (service is not null)
     {

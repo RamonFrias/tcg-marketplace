@@ -25,8 +25,7 @@ confirmado, cada loja despacha a sua parte do pedido, e o cliente precisa saber 
   - O `OrderConfirmed` cria um envio por subpedido, com o frete pago e o número de unidades.
   - É idempotente pelo Inbox e pelo índice único (pedido, loja).
   - O lojista despacha com o código de rastreio (`POST /api/shipping/shipments/{id}/ship`), uma única vez. Isso publica
-    `ShipmentShipped`, que o Notification vai usar para avisar o cliente. Até o Notification existir, o tópico não tem
-    subscription e o evento é descartado pelo Service Bus.
+    `ShipmentShipped`, que o Notification usa para avisar o cliente (ADR 0018).
   - Envio de outra loja responde 404, como se não existisse.
 - **Quem vê:**
   - os envios de um pedido, só o cliente dele ou um admin;

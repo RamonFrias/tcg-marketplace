@@ -53,7 +53,7 @@ por PR, e a decisão de arquitetura nova ganha um ADR.
 | Pagamento | Gateway simulado | [0015](0015-servico-payment-simulado.md) | Só por evento; uma cobrança por pedido; recusa previsível pelo token do cartão. |
 | Métodos de pagamento simulados | Cartão; Pix | [0015](0015-servico-payment-simulado.md) | Cartão é um token opaco (`tok_recusado`, `tok_sem_saldo` recusam); Pix aprova na hora. |
 | Cálculo de frete | Tabela fixa por loja | [0014](0014-servico-cart-e-checkout.md), [0017](0017-servico-shipping-frete-fixo.md) | R$ 15,00 por padrão; o lojista define de R$ 0 a R$ 500. O Cart guarda a cópia pelo `ShippingRateChanged`. |
-| Notificações locais | Só log / tabela |  |  |
+| Notificações locais | Só log / tabela | [0018](0018-servico-notification-log.md) | Um aviso por evento numa tabela que o cliente lê pela API; o canal é uma linha de log. |
 
 ## E. GitHub e processo
 
