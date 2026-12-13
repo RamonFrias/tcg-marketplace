@@ -49,6 +49,12 @@
     <Project Path="src/services/Cart/Cart.Functions/Cart.Functions.csproj" />
     <Project Path="src/services/Cart/Cart.Infrastructure/Cart.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Payment/">
+    <Project Path="src/services/Payment/Payment.Application/Payment.Application.csproj" />
+    <Project Path="src/services/Payment/Payment.Domain/Payment.Domain.csproj" />
+    <Project Path="src/services/Payment/Payment.Functions/Payment.Functions.csproj" />
+    <Project Path="src/services/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
@@ -57,5 +63,6 @@
     <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="tests/Store.Tests/Store.Tests.csproj" />
     <Project Path="tests/Cart.Tests/Cart.Tests.csproj" />
+    <Project Path="tests/Payment.Tests/Payment.Tests.csproj" />
   </Folder>
 </Solution>
