@@ -111,7 +111,13 @@ public static class NotificationTemplates
     public static NotifyCustomerCommand From(OrderCancelled order)
     {
         ArgumentNullException.ThrowIfNull(order);
-        var reason = string.IsNullOrWhiteSpace(order.Message) ? order.Reason : order.Message;
+        // A mensagem vem pronta do serviço que recusou; sem ela, um texto genérico (o código do motivo não é para o cliente).
+        var reason = string.IsNullOrWhiteSpace(order.Message) ? "não foi possível concluir a compra" : order.Message.Trim();
+        if (!reason.EndsWith('.') && !reason.EndsWith('!') && !reason.EndsWith('?'))
+        {
+            reason += ".";
+        }
+
         return new NotifyCustomerCommand(
             order.EventId,
             NotificationKind.OrderCancelled,
@@ -148,7 +154,7 @@ public static class NotificationTemplates
             $"Uma loja despachou a parte dela do pedido {Short(shipment.OrderId)}. Código de rastreio: {shipment.TrackingCode}.");
     }
 
-    /// <summary>Os 8 últimos dígitos do id, como o cliente vê no pedido.</summary>
+    /// <summary>Os 8 últimos dígitos do id, só para leitura no assunto; o id completo vai no aviso (OrderId).</summary>
     private static string Short(Guid orderId) => $"#{orderId.ToString("N")[^8..].ToUpperInvariant()}";
 
     private static string Brl(decimal amount) => "R$ " + amount.ToString("#,##0.00", BrazilianNumbers);

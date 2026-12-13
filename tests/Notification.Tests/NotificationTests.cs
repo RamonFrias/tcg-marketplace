@@ -61,6 +61,40 @@ public class NotificationTests
         Assert.Contains("foi cancelado: O cartão foi recusado.", command.Body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Ordering.ReservationTimeout", "")]
+    [InlineData("", "")]
+    public void Template_PedidoCanceladoSemMensagem_TextoGenericoSemCodigo(string reason, string message)
+    {
+        var command = NotificationTemplates.From(new OrderCancelled(Guid.CreateVersion7(), Now, Order, Customer, "c@e.com", reason, message));
+
+        Assert.Contains("foi cancelado: não foi possível concluir a compra. Os itens", command.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ordering.", command.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Template_MensagemSemPonto_GanhaPonto()
+    {
+        var command = NotificationTemplates.From(new OrderCancelled(Guid.CreateVersion7(), Now, Order, Customer, "c@e.com", "x", "Sem estoque"));
+
+        Assert.Contains("foi cancelado: Sem estoque. Os itens", command.Body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(NotificationKind.OrderConfirmed, "order_confirmed")]
+    [InlineData(NotificationKind.OrderCancelled, "order_cancelled")]
+    [InlineData(NotificationKind.PaymentRefunded, "payment_refunded")]
+    [InlineData(NotificationKind.ShipmentShipped, "shipment_shipped")]
+    public void Response_TipoEmSnakeCaseSemEmail(NotificationKind kind, string expected)
+    {
+        var notification = CustomerNotification.Create(Customer, "c@e.com", kind, Order, "Assunto", "Texto", Guid.CreateVersion7(), Now).Value;
+
+        var response = NotificationResponse.From(notification);
+
+        Assert.Equal((expected, Order), (response.Kind, response.OrderId));
+        Assert.Null(typeof(NotificationResponse).GetProperty("Email"));
+    }
+
     [Fact]
     public void Template_Estorno_SemEmail()
     {
@@ -134,6 +168,7 @@ public class NotificationTests
         }
 
         [Theory]
+        [InlineData(NotificationKind.OrderConfirmed, "notification.order-confirmed")]
         [InlineData(NotificationKind.OrderCancelled, "notification.order-cancelled")]
         [InlineData(NotificationKind.PaymentRefunded, "notification.payment-refunded")]
         [InlineData(NotificationKind.ShipmentShipped, "notification.shipment-shipped")]
@@ -172,6 +207,14 @@ public class NotificationTests
             var result = await List().Handle(new ListMyNotificationsQuery(new Actor(Customer, false), null, page, pageSize), TestContext.Current.CancellationToken);
 
             Assert.Equal(NotificationErrors.InvalidPage, result.Error);
+        }
+
+        [Fact]
+        public async Task List_TamanhoNoLimite_Aceita()
+        {
+            var result = await List().Handle(new ListMyNotificationsQuery(new Actor(Customer, false), null, 1, 50), TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
         }
     }
 }
