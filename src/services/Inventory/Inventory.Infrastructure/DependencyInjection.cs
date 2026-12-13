@@ -25,6 +25,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<InventoryDbContext>());
         builder.Services.AddScoped<IListingRepository, ListingRepository>();
         builder.Services.AddScoped<IReferenceRepository, ReferenceRepository>();
+        builder.Services.AddScoped<IStockReservationRepository, StockReservationRepository>();
         builder.Services.AddScoped<IListingReadService, ListingReadService>();
 
         // Consumidores idempotentes dos eventos do Catalog e do Store (ADR 0004).

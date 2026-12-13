@@ -24,7 +24,7 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 **Fase 1 · Vitrine** completa: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010), **Search** (busca de cards no OpenSearch, ADR 0011) e a **importação de cards** da Scryfall e da pokemontcg.io (ADR 0012).
 
-**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013), **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014) e **Payment** (gateway simulado de cartão e Pix, ADR 0015).
+**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013), **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014), **Payment** (gateway simulado de cartão e Pix, ADR 0015) e a **reserva de estoque** do checkout no Inventory (ADR 0016).
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|
@@ -33,7 +33,7 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 | Payment | `GET /api/payment/payments/by-order/{orderId}` (só o cliente do pedido ou admin) · `GET /api/payment/health`. A cobrança entra pelo evento `PaymentRequested` da saga |
 | Catalog | `POST /api/catalog/cards` · `GET /api/catalog/cards/{id}` · `GET /api/catalog/cards?game=&set=&name=&page=&pageSize=` · `POST /api/catalog/admin/imports/{game}/{set}` (Magic pela Scryfall, Pokemon pela pokemontcg.io; 202) · `GET /api/catalog/admin/imports/{id}` · `GET /api/catalog/health` |
 | Store | `POST /api/store/shops` · `GET /api/store/shops/{id}` · `GET /api/store/shops/by-slug/{slug}` · `GET /api/store/shops?state=&city=&name=&page=&pageSize=` · `GET /api/store/health` |
-| Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health` |
+| Inventory | `POST /api/inventory/listings` · `GET /api/inventory/listings/{id}` · `GET /api/inventory/listings?cardId=&shopId=&condition=&language=&foil=&inStock=&page=&pageSize=` · `PUT /api/inventory/listings/{id}/price` · `PUT /api/inventory/listings/{id}/stock` · `GET /api/inventory/health`. A reserva de estoque do checkout entra pelos eventos da saga (ADR 0016), sem rota |
 | Search | `GET /api/search/cards?q=&game=&set=&rarity=&condition=&language=&foil=&inStock=&minPrice=&maxPrice=&sort=&page=&pageSize=` (`sort`: relevance, price, -price, name) · `GET /api/search/health` |
 
 Leitura é aberta. Escrita exige `Authorization: Bearer <accessToken>` ([ADR 0013](docs/adr/0013-identity-jwt-e-papeis.md)): cadastro de card e importação só admin; loja, lojista; oferta, só o lojista dono da loja (ou admin).

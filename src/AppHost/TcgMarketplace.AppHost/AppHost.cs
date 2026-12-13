@@ -45,6 +45,18 @@ messaging.AddServiceBusTopic("payment-requested")
 messaging.AddServiceBusTopic("payment-approved");
 messaging.AddServiceBusTopic("payment-failed");
 
+// Reserva de estoque (ADR 0016): o Ordering pede, o Inventory reserva tudo ou nada por 20 minutos.
+messaging.AddServiceBusTopic("stock-reservation-requested")
+    .AddServiceBusSubscription("stock-reservation-requested-inventory", "inventory");
+messaging.AddServiceBusTopic("stock-reserved");
+messaging.AddServiceBusTopic("stock-reservation-rejected");
+
+// Fim da saga: o Inventory efetiva ou devolve a reserva (Cart, Shipping e Notification assinam nos PRs deles).
+var orderConfirmed = messaging.AddServiceBusTopic("order-confirmed");
+orderConfirmed.AddServiceBusSubscription("order-confirmed-inventory", "inventory");
+var orderCancelled = messaging.AddServiceBusTopic("order-cancelled");
+orderCancelled.AddServiceBusSubscription("order-cancelled-inventory", "inventory");
+
 // Azurite: storage exigido pelo host das Azure Functions e pelo Durable Functions.
 var storage = builder.AddAzureStorage("storage")
     .RunAsEmulator(azurite => azurite

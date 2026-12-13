@@ -181,6 +181,41 @@ public sealed class Listing : AggregateRoot<ListingId>
         return Result.Success();
     }
 
+    /// <summary>
+    /// Tira <paramref name="quantity"/> do disponível para um pedido (reserva do checkout). O disponível é o que sobra
+    /// para os outros clientes; se a reserva for devolvida, <see cref="Release"/> põe de volta.
+    /// </summary>
+    public Result Reserve(int quantity, DateTimeOffset now)
+    {
+        if (quantity < 1)
+        {
+            return Result.Failure(ListingErrors.InvalidQuantity);
+        }
+
+        if (quantity > Quantity)
+        {
+            return Result.Failure(ListingErrors.InsufficientStock);
+        }
+
+        var old = Quantity;
+        Quantity -= quantity;
+        Touch(now);
+        RaiseDomainEvent(new ListingStockChanged(Id, old, Quantity, now));
+        return Result.Success();
+    }
+
+    /// <summary>Devolve ao disponível o que uma reserva tinha tirado (pedido cancelado ou reserva vencida).</summary>
+    public void Release(int quantity, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+
+        var old = Quantity;
+        // O lojista pode ter mudado o estoque no meio; o teto continua valendo.
+        Quantity = Math.Min(MaxQuantity, Quantity + quantity);
+        Touch(now);
+        RaiseDomainEvent(new ListingStockChanged(Id, old, Quantity, now));
+    }
+
     private void Touch(DateTimeOffset now)
     {
         UpdatedAt = now;
