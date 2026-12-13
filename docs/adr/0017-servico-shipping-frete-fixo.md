@@ -25,7 +25,9 @@ confirmado, cada loja despacha a sua parte do pedido, e o cliente precisa saber 
   - O `OrderConfirmed` cria um envio por subpedido, com o frete pago e o número de unidades.
   - É idempotente pelo Inbox e pelo índice único (pedido, loja).
   - O lojista despacha com o código de rastreio (`POST /api/shipping/shipments/{id}/ship`), uma única vez. Isso publica
-    `ShipmentShipped`, que o Notification vai usar para avisar o cliente.
+    `ShipmentShipped`, que o Notification vai usar para avisar o cliente. Até o Notification existir, o tópico não tem
+    subscription e o evento é descartado pelo Service Bus.
+  - Envio de outra loja responde 404, como se não existisse.
 - **Quem vê:**
   - os envios de um pedido, só o cliente dele ou um admin;
   - os envios de uma loja, só o dono ou um admin;
@@ -45,8 +47,8 @@ confirmado, cada loja despacha a sua parte do pedido, e o cliente precisa saber 
 - **Mais fácil:**
   - o lojista controla o frete sem mexer no Cart;
   - o carrinho continua funcionando com o Shipping fora do ar, com a última cópia ou o padrão.
-- **Mais difícil:** a cópia é eventual. Por alguns segundos depois da mudança, o carrinho pode mostrar o frete antigo,
-  e o checkout fecha com o valor que o cliente viu.
+- **Mais difícil:** a cópia é eventual. Por alguns segundos depois da mudança, o carrinho pode mostrar o frete antigo.
+  O checkout fecha com a cópia vigente naquele instante, que pode ser diferente da que o cliente viu no carrinho.
 - **A fazer:**
   - endereço de entrega e frete por CEP;
   - status de entregue (hoje termina em despachado);

@@ -211,7 +211,7 @@ public class ShippingTests
         }
 
         [Fact]
-        public async Task Ship_OutroLojista_Proibido()
+        public async Task Ship_OutroLojista_NaoEncontrado()
         {
             var shipment = NewShipment();
             _shipments.FindAsync(shipment.Id.Value, Arg.Any<CancellationToken>()).Returns(shipment);
@@ -220,8 +220,109 @@ public class ShippingTests
                 new ShipShipmentCommand(shipment.Id.Value, "BR123", new Actor(Customer, false)),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ShippingErrors.NotShopOwner, result.Error);
+            Assert.Equal(ShippingErrors.ShipmentNotFound, result.Error);
             Assert.Equal(ShipmentStatus.AwaitingShipment, shipment.Status);
+        }
+
+        private Shipment Stored()
+        {
+            var shipment = NewShipment();
+            _shipments.FindAsync(shipment.Id.Value, Arg.Any<CancellationToken>()).Returns(shipment);
+            return shipment;
+        }
+
+        [Fact]
+        public async Task Ship_DuasVezes_PublicaUmaSo()
+        {
+            var shipment = Stored();
+            var command = new ShipShipmentCommand(shipment.Id.Value, "BR123", new Actor(Owner, false));
+
+            await Ship().Handle(command, TestContext.Current.CancellationToken);
+            var again = await Ship().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ShippingErrors.AlreadyShipped, again.Error);
+            _publisher.Received(1).Publish(Arg.Any<ShipmentShipped>());
+        }
+
+        [Fact]
+        public async Task Ship_Admin_Despacha()
+        {
+            var shipment = Stored();
+
+            var result = await Ship().Handle(new ShipShipmentCommand(shipment.Id.Value, "BR123", new Actor(Guid.CreateVersion7(), true)), TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+        }
+
+        [Fact]
+        public async Task Ship_LojaSemDono_SoAdmin()
+        {
+            var shipment = Stored();
+            _shops.FindAsync(Shop, Arg.Any<CancellationToken>()).Returns(ShopShipping.Register(Shop, null, Now));
+
+            var seller = await Ship().Handle(new ShipShipmentCommand(shipment.Id.Value, "BR123", new Actor(Owner, false)), TestContext.Current.CancellationToken);
+            var admin = await Ship().Handle(new ShipShipmentCommand(shipment.Id.Value, "BR123", new Actor(Owner, true)), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ShippingErrors.ShipmentNotFound, seller.Error);
+            Assert.True(admin.IsSuccess);
+        }
+
+        [Fact]
+        public async Task Ship_EnvioInexistente_NaoEncontrado()
+        {
+            var result = await Ship().Handle(new ShipShipmentCommand(Guid.CreateVersion7(), "BR123", new Actor(Owner, true)), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ShippingErrors.ShipmentNotFound, result.Error);
+        }
+
+        [Fact]
+        public async Task Ship_Concorrencia_Conflito()
+        {
+            var shipment = Stored();
+            _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+                .ThrowsAsync(new ConcurrencyConflictException("x", new InvalidOperationException()));
+
+            var result = await Ship().Handle(new ShipShipmentCommand(shipment.Id.Value, "BR123", new Actor(Owner, false)), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ShippingErrors.ConcurrentChange, result.Error);
+        }
+
+        [Fact]
+        public async Task SetRate_Admin_Muda()
+        {
+            var result = await SetRate().Handle(new SetShippingRateCommand(Shop, 0m, new Actor(Guid.CreateVersion7(), true)), TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(0m, _shop.Fee.Amount);
+        }
+
+        [Fact]
+        public async Task RegisterShop_Repetido_AtualizaODonoSemApagar()
+        {
+            var handler = new RegisterShopHandler(_shops, _inbox, _unitOfWork, _clock);
+            var newOwner = Guid.CreateVersion7();
+
+            await handler.Handle(new RegisterShopCommand(Guid.CreateVersion7(), Shop, newOwner), TestContext.Current.CancellationToken);
+            await handler.Handle(new RegisterShopCommand(Guid.CreateVersion7(), Shop, null), TestContext.Current.CancellationToken);
+
+            Assert.Equal(newOwner, _shop.OwnerId);
+            _shops.DidNotReceiveWithAnyArgs().Add(default!);
+        }
+
+        [Fact]
+        public async Task CreateShipments_MesmaLojaDuasVezes_NaoCriaNenhum()
+        {
+            var command = new CreateShipmentsCommand(
+                Guid.CreateVersion7(),
+                Order,
+                Customer,
+                "cliente@exemplo.com",
+                [new ConfirmedShop(Shop, 1, 15m), new ConfirmedShop(Shop, 2, 15m)]);
+
+            var result = await Create().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ShippingErrors.InvalidShipment, result.Error);
+            _shipments.DidNotReceiveWithAnyArgs().Add(default!);
         }
 
         [Fact]

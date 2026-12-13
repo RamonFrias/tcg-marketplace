@@ -143,6 +143,12 @@ public sealed class CreateShipmentsHandler(
                 continue;
             }
 
+            if (created.Exists(s => s.ShopId == shop.ShopId))
+            {
+                // A mesma loja duas vezes no pedido: contrato quebrado, como abaixo.
+                return Result.Failure(ShippingErrors.InvalidShipment);
+            }
+
             var shipment = Shipment.Create(command.OrderId, shop.ShopId, command.CustomerId, command.CustomerEmail, shop.ItemCount, shop.ShippingFee, now);
             if (shipment.IsFailure)
             {
@@ -175,10 +181,11 @@ public sealed class ShipShipmentHandler(
             return Result.Failure(ShippingErrors.ShipmentNotFound);
         }
 
+        // Envio de outra loja responde como inexistente, para não revelar que o id existe (como os envios do pedido).
         var shop = await shops.FindAsync(shipment.ShopId, cancellationToken);
         if (command.Actor?.CanManage(shop?.OwnerId) != true)
         {
-            return Result.Failure(ShippingErrors.NotShopOwner);
+            return Result.Failure(ShippingErrors.ShipmentNotFound);
         }
 
         var now = clock.GetUtcNow();

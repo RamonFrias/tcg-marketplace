@@ -24,7 +24,7 @@ As decisões e o porquê de cada uma estão em [docs/adr](docs/adr/README.md).
 
 **Fase 1 · Vitrine** completa: **Catalog**, **Store**, **Inventory** (com os primeiros eventos entre serviços, Outbox e Inbox, ADR 0010), **Search** (busca de cards no OpenSearch, ADR 0011) e a **importação de cards** da Scryfall e da pokemontcg.io (ADR 0012).
 
-**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013), **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014), **Payment** (gateway simulado de cartão e Pix, ADR 0015), a **reserva de estoque** no Inventory o **Ordering** com a saga do checkout em Durable Functions (ADR 0016) e o **Shipping** (frete fixo por loja e envios, ADR 0017).
+**Fase 2 · Compra** em andamento, um PR por serviço. Prontos: **Identity** (cadastro, login com JWT, papéis e dono da loja, ADR 0013), **Cart** (carrinho com a cópia das ofertas e o início do checkout, ADR 0014), **Payment** (gateway simulado de cartão e Pix, ADR 0015), a **reserva de estoque** no Inventory, o **Ordering** com a saga do checkout em Durable Functions (ADR 0016) e o **Shipping** (frete fixo por loja e envios, ADR 0017).
 
 | Serviço | Rotas (pelo gateway) |
 |---|---|

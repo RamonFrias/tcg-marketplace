@@ -38,10 +38,13 @@ public sealed class ShopShipping : AggregateRoot<Guid>
             ? throw new ArgumentException("A loja precisa do id.", nameof(shopId))
             : new ShopShipping(shopId, ownerId, now);
 
-    /// <summary>O ShopRegistered chegou de novo (ou com o dono): atualiza o dono.</summary>
+    /// <summary>
+    /// O ShopRegistered chegou de novo (ou com o dono): atualiza o dono. Um evento sem dono não apaga o dono já conhecido
+    /// (evento antigo, de antes de as lojas terem dono).
+    /// </summary>
     public void UpdateOwner(Guid? ownerId, DateTimeOffset now)
     {
-        if (OwnerId == ownerId)
+        if (ownerId is null || OwnerId == ownerId)
         {
             return;
         }
