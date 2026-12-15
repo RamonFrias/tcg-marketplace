@@ -67,6 +67,12 @@
     <Project Path="src/services/Shipping/Shipping.Functions/Shipping.Functions.csproj" />
     <Project Path="src/services/Shipping/Shipping.Infrastructure/Shipping.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Notification/">
+    <Project Path="src/services/Notification/Notification.Application/Notification.Application.csproj" />
+    <Project Path="src/services/Notification/Notification.Domain/Notification.Domain.csproj" />
+    <Project Path="src/services/Notification/Notification.Functions/Notification.Functions.csproj" />
+    <Project Path="src/services/Notification/Notification.Infrastructure/Notification.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
@@ -78,5 +84,6 @@
     <Project Path="tests/Payment.Tests/Payment.Tests.csproj" />
     <Project Path="tests/Ordering.Tests/Ordering.Tests.csproj" />
     <Project Path="tests/Shipping.Tests/Shipping.Tests.csproj" />
+    <Project Path="tests/Notification.Tests/Notification.Tests.csproj" />
   </Folder>
 </Solution>
