@@ -1,6 +1,6 @@
 {
   "nome": "tcg-marketplace",
-  "faseAtual": "MVP completo em PRs empilhados: Identity, Cart, Payment, reserva no Inventory, Ordering com a saga, Shipping e Notification (ADRs 0013 a 0018); falta o E2E com Docker",
+  "faseAtual": "Fase 3 · MVP completo: Identity, Cart, Payment, reserva no Inventory, Ordering com a saga, Shipping e Notification (ADRs 0013 a 0018); falta o E2E com Docker",
   "proximaFase": "Pós-MVP · endereço e frete por CEP, cancelamento depois de confirmado, provedor de e-mail",
   "decisoes": "docs/adr/decisoes.md",
   "servicos": [
