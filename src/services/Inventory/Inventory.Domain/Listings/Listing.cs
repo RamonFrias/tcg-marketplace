@@ -63,7 +63,10 @@ public sealed class Listing : AggregateRoot<ListingId>
 
     public Money Price { get; private set; }
 
-    /// <summary>Unidades disponíveis. Zero mantém a oferta cadastrada, mas esgotada.</summary>
+    /// <summary>
+    /// Unidades disponíveis para venda, sem as que estão reservadas em checkouts abertos (ADR 0016). Zero mantém a oferta
+    /// cadastrada, mas esgotada. O lojista define este número; uma reserva devolvida soma por cima dele.
+    /// </summary>
     public int Quantity { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -162,6 +165,7 @@ public sealed class Listing : AggregateRoot<ListingId>
         return Result.Success();
     }
 
+    /// <summary>Define o disponível. Unidades reservadas não entram na conta: se o pedido for cancelado, elas voltam.</summary>
     public Result ChangeQuantity(int quantity, DateTimeOffset now)
     {
         if (quantity is < 0 or > MaxQuantity)
@@ -179,6 +183,41 @@ public sealed class Listing : AggregateRoot<ListingId>
         Touch(now);
         RaiseDomainEvent(new ListingStockChanged(Id, old, quantity, now));
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Tira <paramref name="quantity"/> do disponível para um pedido (reserva do checkout). O disponível é o que sobra
+    /// para os outros clientes; se a reserva for devolvida, <see cref="Release"/> põe de volta.
+    /// </summary>
+    public Result Reserve(int quantity, DateTimeOffset now)
+    {
+        if (quantity < 1)
+        {
+            return Result.Failure(ListingErrors.InvalidQuantity);
+        }
+
+        if (quantity > Quantity)
+        {
+            return Result.Failure(ListingErrors.InsufficientStock);
+        }
+
+        var old = Quantity;
+        Quantity -= quantity;
+        Touch(now);
+        RaiseDomainEvent(new ListingStockChanged(Id, old, Quantity, now));
+        return Result.Success();
+    }
+
+    /// <summary>Devolve ao disponível o que uma reserva tinha tirado (pedido cancelado ou reserva vencida).</summary>
+    public void Release(int quantity, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+
+        var old = Quantity;
+        // O lojista pode ter mudado o estoque no meio; o teto continua valendo.
+        Quantity = Math.Min(MaxQuantity, Quantity + quantity);
+        Touch(now);
+        RaiseDomainEvent(new ListingStockChanged(Id, old, Quantity, now));
     }
 
     private void Touch(DateTimeOffset now)

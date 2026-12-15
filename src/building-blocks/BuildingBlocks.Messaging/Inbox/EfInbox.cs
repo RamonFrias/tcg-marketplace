@@ -5,7 +5,8 @@ namespace BuildingBlocks.Messaging.Inbox;
 
 /// <summary>
 /// Inbox no DbContext do serviço. A marca entra no mesmo SaveChanges do efeito; duas entregas simultâneas da mesma
-/// mensagem esbarram na chave primária, e o handler trata a <see cref="DuplicateKeyException"/> como já processada.
+/// mensagem esbarram na chave primária e a segunda lança <see cref="DuplicateKeyException"/>. O handler pode tratá-la como
+/// já processada ou deixá-la subir: a mensagem volta para a fila e, na reentrega, o Inbox a descarta.
 /// </summary>
 internal sealed class EfInbox<TContext>(TContext db, TimeProvider clock) : IInbox
     where TContext : DbContext

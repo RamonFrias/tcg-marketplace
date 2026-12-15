@@ -24,6 +24,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<CartDbContext>());
         builder.Services.AddScoped<ICartRepository, CartRepository>();
         builder.Services.AddScoped<ICartListingRepository, CartListingRepository>();
+        builder.Services.AddScoped<ICartShopRateRepository, CartShopRateRepository>();
 
         // Consumidores dos eventos do Ordering (pedido confirmado ou cancelado destrava o carrinho).
         builder.Services.AddInbox<CartDbContext>();

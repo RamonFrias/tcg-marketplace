@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\services\Ordering\Ordering.Domain\Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\src\services\Ordering\Ordering.Application\Ordering.Application.csproj" />
+    <!-- A saga (orquestrador Durable) mora na borda; os testes dela mockam o TaskOrchestrationContext. -->
+    <ProjectReference Include="..\..\src\services\Ordering\Ordering.Functions\Ordering.Functions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -49,6 +49,30 @@
     <Project Path="src/services/Cart/Cart.Functions/Cart.Functions.csproj" />
     <Project Path="src/services/Cart/Cart.Infrastructure/Cart.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/services/Payment/">
+    <Project Path="src/services/Payment/Payment.Application/Payment.Application.csproj" />
+    <Project Path="src/services/Payment/Payment.Domain/Payment.Domain.csproj" />
+    <Project Path="src/services/Payment/Payment.Functions/Payment.Functions.csproj" />
+    <Project Path="src/services/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/services/Ordering/">
+    <Project Path="src/services/Ordering/Ordering.Application/Ordering.Application.csproj" />
+    <Project Path="src/services/Ordering/Ordering.Domain/Ordering.Domain.csproj" />
+    <Project Path="src/services/Ordering/Ordering.Functions/Ordering.Functions.csproj" />
+    <Project Path="src/services/Ordering/Ordering.Infrastructure/Ordering.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/services/Shipping/">
+    <Project Path="src/services/Shipping/Shipping.Application/Shipping.Application.csproj" />
+    <Project Path="src/services/Shipping/Shipping.Domain/Shipping.Domain.csproj" />
+    <Project Path="src/services/Shipping/Shipping.Functions/Shipping.Functions.csproj" />
+    <Project Path="src/services/Shipping/Shipping.Infrastructure/Shipping.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/services/Notification/">
+    <Project Path="src/services/Notification/Notification.Application/Notification.Application.csproj" />
+    <Project Path="src/services/Notification/Notification.Domain/Notification.Domain.csproj" />
+    <Project Path="src/services/Notification/Notification.Functions/Notification.Functions.csproj" />
+    <Project Path="src/services/Notification/Notification.Infrastructure/Notification.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BuildingBlocks.Tests/BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Catalog.Tests/Catalog.Tests.csproj" />
@@ -57,5 +81,9 @@
     <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="tests/Store.Tests/Store.Tests.csproj" />
     <Project Path="tests/Cart.Tests/Cart.Tests.csproj" />
+    <Project Path="tests/Payment.Tests/Payment.Tests.csproj" />
+    <Project Path="tests/Ordering.Tests/Ordering.Tests.csproj" />
+    <Project Path="tests/Shipping.Tests/Shipping.Tests.csproj" />
+    <Project Path="tests/Notification.Tests/Notification.Tests.csproj" />
   </Folder>
 </Solution>

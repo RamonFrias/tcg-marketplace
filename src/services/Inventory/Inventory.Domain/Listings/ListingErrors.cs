@@ -54,4 +54,7 @@ public static class ListingErrors
         "A oferta foi alterada por outra operação ao mesmo tempo. Consulte de novo e repita a alteração.");
 
     public static readonly Error NotFound = Error.NotFound("Listing.NotFound", "Oferta não encontrada.");
+
+    public static readonly Error InsufficientStock =
+        Error.Conflict("Listing.InsufficientStock", "A oferta não tem a quantidade pedida disponível.");
 }

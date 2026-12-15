@@ -273,6 +273,78 @@ namespace Inventory.Infrastructure.Persistence.Migrations
 
                     b.ToTable("known_shops", "inventory");
                 });
+
+            modelBuilder.Entity("Inventory.Domain.Reservations.StockReservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_reservations");
+
+                    b.HasIndex("Status", "ExpiresAt")
+                        .HasDatabaseName("ix_stock_reservations_status_expires_at");
+
+                    b.ToTable("stock_reservations", "inventory");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Reservations.StockReservation", b =>
+                {
+                    b.OwnsMany("Inventory.Domain.Reservations.ReservationLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("reservation_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("reservation_id");
+
+                            b1.Property<Guid>("ListingId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("listing_id");
+
+                            b1.Property<int>("Quantity")
+                                .HasColumnType("integer")
+                                .HasColumnName("quantity");
+
+                            b1.HasKey("reservation_id", "ListingId")
+                                .HasName("pk_stock_reservation_lines");
+
+                            b1.ToTable("stock_reservation_lines", "inventory");
+
+                            b1.WithOwner()
+                                .HasForeignKey("reservation_id")
+                                .HasConstraintName("fk_stock_reservation_lines_stock_reservations_reservation_id");
+                        });
+
+                    b.Navigation("Lines");
+                });
 #pragma warning restore 612, 618
         }
     }
